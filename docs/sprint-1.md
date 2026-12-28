@@ -4,10 +4,12 @@
 > anything that's wrong. *(Chat › Notes 3–8)*
 >
 > **Ready to play:** a board-game-sized [paper prototype](prototype/rules.md)
-> (v0.3) — two pages of rules, [35 cards](prototype/cards.md) and a
-> [playtest log](prototype/playtest-log.md). v0.3 rebuilds v0.2 on the
-> [design philosophy](design-philosophy.md) from the comparable-games
-> research ([D8](decisions.md)).
+> (v0.4) — the rules, [41 cards](prototype/cards.md) and a
+> [playtest log](prototype/playtest-log.md), with a
+> [browser build](../play/README.md). v0.4 keeps v0.3's turn and replaces
+> the strike with [the plan and nerve](design/11-the-plan-and-nerve.md)
+> from your notes of 2026-12-28. That goes past "leave the murder stage out"
+> below ([D1](decisions.md)); whether D1 still stands is your call.
 
 ## Your call so far
 
@@ -140,9 +142,10 @@ for most of these.
    (Money, Influence, or Pressure on a bad card). Co-conspirators show a
    cost, a stat bonus, a strike role, a rival, and maybe Jumpy.
    ([cards](prototype/cards.md))
-5. **The placeholder ending** — *drafted:* [the strike](prototype/rules.md#the-strike):
-   two stats against a target, then a nerve roll that gets harder as
-   Pressure climbs, tilted by your crew's roles and your Preparations.
+5. **The placeholder ending** — *drafted in v0.3 as* the strike: two stats
+   against a target, then a nerve roll that gets harder as Pressure climbs.
+   v0.4 replaces it with [the night](prototype/rules.md#the-night): a roll
+   for each person in the plan, which can fail and be tried again.
 6. **Solo or multiplayer** — *drafted as solo* to test the turn; still open
    ([Q26](open-questions.md#board-game)).
 7. **One source of randomness or two** — *drafted:* the card draw all game,

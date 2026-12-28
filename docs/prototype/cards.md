@@ -1,124 +1,135 @@
-# Paper prototype v0.3 — cards
+# Paper prototype v0.4 — cards
 
-> Claude's draft for the [paper prototype](rules.md). 35 cards: the same
-> people as v0.2, with new card text. Names and numbers are guesses —
-> rewrite freely.
+> Claude's draft for the [paper prototype](rules.md). 41 cards: the same
+> eight people as v0.3 with new card text, and nine Intel cards in place of
+> the three Emperors. Names and numbers are guesses — rewrite freely.
 
-Every card in your deck has an **Action** (if it's the one card you act
-with) and a **Resource** (if you just reveal it). ✗ marks a bad card. Money
-and Influence are spent this turn and can't go below 0. Charm, Military and
-Political are your lasting stats.
+Index cards or cut-up paper will do. Write a person's name on both of their
+cards, because a **bad card** (✗) can be tucked only under its owner. Leave
+room under each person for the two cards they can hold.
 
 ## Starter deck (8)
 
+No owner and no mark.
+
 | Card | Copies | Action | Resource |
 |---|---|---|---|
-| **Family Coffers** | 5 | +2 Money | +1 Money |
-| **Old Friends** | 3 | +2 Influence | +1 Influence |
+| Family Coffers | 5 | +2 Money | +1 Money |
+| Old Friends | 3 | +2 Influence | +1 Influence |
 
 ## Co-conspirators (8)
 
-Each is one card for the market, plus 2 cards that join your deck when they
-do. Write the owner's name on those 2 cards so you can find them if someone
-is silenced.
+A person card stays on the table once recruited. It shows their **tags**,
+which decide which slots they fit, their **rival**, and whether they're
+**Jumpy** (+1 Pressure at the end of every turn they spend in the plan).
 
-The market card shows:
-
-- **Cost** to recruit them, and the **bonus** to your stats while they're in
-  your crew.
-- **Role** at the strike:
-  - **Blade:** +1 to the nerve roll.
-  - **Inside:** −1 to the Emperor's target.
-  - **Cover:** takes the fall if you miss the nerve roll.
-- **Rival:** if both rivals are in your crew when you strike, −1 to the
-  nerve roll.
-- **Jumpy:** +1 Pressure at the end of every turn while they're in your
-  crew.
-
-### Willing — in the market from the start
-
-| Who | Cost | Bonus | Role | Rival | |
+| Who | Pile | Cost | Tags | Rival | |
 |---|---|---|---|---|---|
-| **Aurelia**, the Socialite | 3 Influence | +2 Charm | Inside | Marcus | |
-| **Gaius**, the Military Man | 3 Money | +2 Military | Blade | Livia | |
-| **Marcus**, the Lout | 2 Money | +1 Military | Cover | Aurelia | Jumpy |
-| **Felix**, the Womaniser | 2 Influence | +1 Charm, +1 Political | Inside | Titus | |
-| **Livia**, the Actress | 2 Money | +1 Charm | Cover | Gaius | |
+| Aurelia, the Socialite | Willing | 3 Influence | Court, Women, Gold | Marcus | |
+| Gaius, the Military Man | Willing | 3 Money | Steel, Street | Livia | |
+| Marcus, the Lout | Willing | 2 Money | Street, Stage | Aurelia | Jumpy |
+| Felix, the Womaniser | Willing | 2 Influence | Vials, Stage | Titus | |
+| Livia, the Actress | Willing | 2 Money | Stage, Women | Gaius | |
+| Titus, the Moneylender | Ambitious | 4 Influence | Gold, Court | Felix | |
+| Cassius, the Praetorian | Ambitious | 3 Money and 2 Influence | Steel, Court | Sextus | |
+| Sextus, the Poisoner | Ambitious | 4 Money | Vials, Street | Cassius | Jumpy |
 
-| Owner | Card | Action | Resource |
+The **Willing** are in the market from the start. The **Ambitious** join
+the market deck when Pressure first reaches 5.
+
+## Their cards (16)
+
+Each person brings two cards. Each card shows its owner and one **mark**,
+which is one of the owner's tags. "Tuck 1 more" means you may tuck one more
+card this turn than the usual limit.
+
+| Owner | Card | Mark | Action | Resource |
+|---|---|---|---|---|
+| Aurelia | Dinner Invitation | Court | Recruit twice this turn | +2 Influence |
+| Aurelia | ✗ Tall Tales | Women | +2 Pressure, +4 Influence | +1 Pressure |
+| Gaius | Veterans' Purse | Steel | +1 Money, tuck 1 more | +2 Money |
+| Gaius | ✗ Barracks Brawl | Street | +2 Pressure; your recruit this turn is free | +1 Pressure |
+| Marcus | Muscle for Hire | Street | +3 Money | +2 Money |
+| Marcus | Knows a Man | Stage | Draw 2 cards | +1 Money |
+| Felix | Pillow Talk | Stage | Turn one Intel face up | +2 Influence |
+| Felix | ✗ A Jealous Husband | Vials | +2 Pressure, draw 3 cards | +1 Pressure |
+| Livia | Opening Night | Stage | +2 Money, +2 Influence | +1 Money, +1 Influence |
+| Livia | A Mask for Every Face | Women | +1 Influence, tuck 1 more | +1 Influence |
+| Titus | Open Purse | Gold | +4 Money | +3 Money |
+| Titus | ✗ Interest Due | Court | +1 Pressure, +5 Money | −2 Money |
+| Cassius | Changing of the Guard | Steel | Tuck 2 more | +2 Influence |
+| Cassius | Firm Word | Court | −2 Pressure, then remove this card from the game | +1 Influence |
+| Sextus | Discreet Errand | Vials | Turn one Intel face up | +2 Money |
+| Sextus | ✗ Nervous Hands | Street | +2 Pressure, tuck 2 more | +1 Pressure |
+
+## Intel (9)
+
+Three piles of three. One card from each pile goes face down on its slot;
+the rest go back in the box unseen. Three of them are the
+[intel cards](../design/06-the-emperor.md#intel-cards-his-weaknesses) in
+your notebook: *Creature of Habit*, *Partially Blind* and *Take My Wife,
+Please*. The other six are mine.
+
+| Slot | Card | Needs | Line |
 |---|---|---|---|
-| Aurelia | **Dinner Invitation** | Recruit twice this turn | +2 Influence |
-| Aurelia | ✗ **Tall Tales** | +2 Pressure, +4 Influence | +1 Pressure |
-| Gaius | **Veterans' Purse** | +1 Preparation | +2 Money |
-| Gaius | ✗ **Barracks Brawl** | +2 Pressure, +1 Military | +1 Pressure |
-| Marcus | **Muscle for Hire** | +3 Money | +2 Money |
-| Marcus | **Knows a Man** | Draw 2 cards | +1 Money |
-| Felix | **Pillow Talk** | +1 Preparation | +2 Influence |
-| Felix | ✗ **A Jealous Husband** | +2 Pressure, draw 3 cards | +1 Pressure |
-| Livia | **Opening Night** | +2 Money, +2 Influence | +1 Money, +1 Influence |
-| Livia | **A Mask for Every Face** | +1 Preparation | +1 Influence |
+| Area | The Theatre | Stage | He never misses a first night. |
+| Area | The Palace | Court | He rarely leaves it. |
+| Area | The Streets — *Creature of Habit* | Street | The same walk, the same hour, every day. |
+| Access | His wife — *Take My Wife, Please* | Women | He trusts whoever she trusts. |
+| Access | The company of actors | Stage | He keeps actors about him. |
+| Access | The Guard | Steel | Only his Praetorians get near him. |
+| Method | Poison | Vials | He drinks deep and never looks at the cup. |
+| Method | A blade on his blind side — *Partially Blind* | Steel | He sees nothing on his left. |
+| Method | Gold | Gold | Pay the man who tastes his food. |
 
-### Ambitious — join the market deck when Pressure first reaches 5
+### Who fits what
 
-| Who | Cost | Bonus | Role | Rival | |
-|---|---|---|---|---|---|
-| **Titus**, the Moneylender | 4 Influence | +2 Political | Inside | Felix | |
-| **Cassius**, the Praetorian | 3 Money + 2 Influence | +2 Military, +1 Political | Blade | Sextus | |
-| **Sextus**, the Poisoner | 4 Money | +2 Political | Blade | Cassius | Jumpy |
+| Tag | People | Cards that carry it as a mark |
+|---|---|---|
+| Stage | Marcus, Felix, Livia | Knows a Man, Pillow Talk, Opening Night |
+| Court | Aurelia, Titus, Cassius | Dinner Invitation, Interest Due, Firm Word |
+| Street | Gaius, Marcus, Sextus | Barracks Brawl, Muscle for Hire, Nervous Hands |
+| Women | Aurelia, Livia | Tall Tales, A Mask for Every Face |
+| Steel | Gaius, Cassius | Veterans' Purse, Changing of the Guard |
+| Vials | Felix, Sextus | A Jealous Husband, Discreet Errand |
+| Gold | Aurelia, Titus | Open Purse |
 
-| Owner | Card | Action | Resource |
+## On the night
+
+One line for each person, to read out when they roll.
+
+| Who | Holds | Cracks | Bolts |
 |---|---|---|---|
-| Titus | **Open Purse** | +1 Preparation, +2 Money | +3 Money |
-| Titus | ✗ **Interest Due** | +1 Pressure, +5 Money | −2 Money |
-| Cassius | **Changing of the Guard** | +2 Preparations | +2 Influence |
-| Cassius | **Firm Word** | −2 Pressure | +1 Influence |
-| Sextus | **Discreet Errand** | +1 Preparation | +2 Money |
-| Sextus | ✗ **Nervous Hands** | +2 Pressure, +2 Preparations | +1 Pressure |
-
-### Who brings what
-
-Each bad card is who they are. Aurelia can't keep a secret, Gaius can't stay
-out of a fight, Felix can't stay out of other men's beds, Titus wants his
-money back, and Sextus's hands shake. Marcus brings no bad card: being Jumpy
-is his baggage. Livia and Cassius travel light, but Livia is weak and
-Cassius is expensive.
-
-The rivals: soldiers and actors don't mix (Gaius and Livia); the socialite
-can't stand the lout (Aurelia and Marcus); Felix owes Titus money; the
-Praetorian doesn't trust the poisoner (Cassius and Sextus).
-
-## The Emperor (3)
-
-Draw one at the start. It's what you've learned about him, and it sets the
-strike.
-
-| Card | Strike with | Target | Quirk |
-|---|---|---|---|
-| **Creature of Habit** | Military + Political | 13 | His routine never changes: you can hold up to 5 Preparations. |
-| **Partially Blind** | Military + Charm | 14 | Come at his blind side: your first Blade gives +2. |
-| **Take My Wife, Please** | Charm + Political | 14 | He trusts women: Aurelia and Livia count as Blades too. |
-
-Each one needs about five recruits, and each has two pairs of rivals among
-the people it wants.
+| Aurelia | Aurelia laughs at the right moment, and the room looks at her and not the door. | Aurelia sees a face she knows, and remembers how much she has to lose. | Aurelia sends her regrets. She is at her villa in Baiae and expects to be for some time. |
+| Gaius | Gaius stands where he was told to stand. He has done harder things for worse men. | Gaius hears the Guard's challenge and answers it like a soldier: loudly, and at once. | Gaius has rejoined his legion. The letter is three lines long. |
+| Marcus | Marcus is, for once, exactly where he should be, and sober. | Marcus stopped for one drink. Then he told the tavern why he needed it. | Marcus is gone. So is your second-best cloak. |
+| Felix | Felix smiles, and a door that should be locked is not. | Felix is recognised by a husband. | Felix has left the city by a window. |
+| Livia | Livia plays the part as if the house were full. | Livia forgets her line. It has never happened before. | Livia has taken a touring part. Six months, in the provinces. |
+| Titus | Titus counts out the coin, and his hands do not shake. | Titus works out what he stands to lose, to the last sesterce, and stays at home. | Titus has called in your debts and shut his door. |
+| Cassius | Cassius gives the watchword. The Guard lets him pass. | Cassius looks up at the standards and remembers his oath. | Cassius is back on duty at the palace gate. He does not meet your eye. |
+| Sextus | Sextus measures the dose twice and pours once. | Sextus's hands shake. Half the vial goes on the floor. | Sextus's shop is shuttered. The neighbours say he left before dawn. |
 
 ## Sheet
 
 ```
-CHARM      0  1  2 [3] 4  5  6  7  8  9  10
-MILITARY   0  1  2 [3] 4  5  6  7  8  9  10
-POLITICAL  0  1  2 [3] 4  5  6  7  8  9  10
-PREPARED  [0] 1  2  3  (4  5: Creature of Habit only)
+THE PLAN       needs (Intel)      who          cards under them   secured
+  AREA         [ face down ]      ________     _                  [ ]
+  ACCESS       [ face down ]      ________     _                  [ ]
+  METHOD       [ face down ]      ________     _                  [ ]
 
-PRESSURE                        nerve   the first time you reach it
-  CALM      [0]  1   2   3   4    3+
-  RESTLESS   5   6   7   8   9    4+    [ ] the Ambitious stir
-  UNEASY    10  11  12  13  14    5+    [ ] Emperor's target +1
-  RECKLESS  15  16  17  18  19    6+    [ ] an uninvited guest
-  BREAKING  20                    7+    [ ] strike next turn
+PRESSURE                          a bolt costs   the first time you reach it
+  CALM      [0]  1   2   3   4        +1
+  RESTLESS   5   6   7   8   9        +1         [ ] the Ambitious stir
+  UNEASY    10  11  12  13  14        +2         [ ] whispers: everyone in the plan loses a card
+  RECKLESS  15  16  17  18  19        +3         [ ] arrests: everyone in the plan loses a card
+  BREAKING  20                                   the last night, without you
 
-NERVE ROLL   d6  +1 per Blade  +1 per Preparation  -1 per pair of rivals
-ODDS         need 2 or less: 83%   3: 67%   4: 50%   5: 33%   6: 17%   7+: 0%
-             a 1 always misses
+THE NIGHT    roll for each slot not yet secured: Area, Access, Method
+             nerve tonight = cards under them  +1 per rehearsal
+                             -2 if they don't fit  -1 if their rival is in the plan
+             they hold on that number or less; a 1 always holds
+ODDS         nerve 1: 17%   2: 33%   3: 50%   4: 67%   5: 83%   6 or more: 100%
 
+REHEARSALS   [ ] [ ] [ ] [ ] [ ] [ ]
 FEAST (once):    [ ]        SILENCE (once):    [ ]
 ```
