@@ -1,17 +1,20 @@
-<!doctype html>
-<html lang="en">
+<!DOCTYPE html>
+<html lang="en-GB">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Execute the Emperor</title>
+<meta name="claude:search" content="Execute the Emperor is a solo card game played in the browser: you recruit a small crew of co-conspirators in ancient Rome, build their nerve with cards tucked under them, fill a plan of three slots and try the night again and again while Pressure climbs.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Marcellus&family=Alegreya+Sans:ital,wght@0,400;0,500;0,700;1,400&display=swap">
 <style>
-/* Layout: a gaming table. Left, the Emperor, the clock and your hand; right, the sheet, crew and log. One column on phones. */
+/* Layout: a conspirator's table by lamplight. The plan is one sheet across the top with three slots.
+   Under it, the hand, the crew and the market on the left; Pressure, the Emperor and the story on the right.
+   One column on a phone. The night takes over the whole table and is always dark. */
 :root {
-  --bg: #e9e6ec;          /* veined marble, a touch of purple */
-  --surface: #f7f5f8;
+  --bg: #e9e6ec;          /* veined marble, a touch of purple: the table */
+  --surface: #f7f5f8;     /* the sheet */
   --sunk: #dfdae3;
   --ink: #221a2a;
   --muted: #675d6f;
@@ -22,16 +25,24 @@
   --bad: #a8322a;
   --good: #2c6a49;
   --calm: #d8e3dc; --restless: #ece2c6; --uneasy: #efd1b3; --reckless: #eab8ad; --breaking: #c9817c;
+  --paper: #fffdf9;       /* the face of a card */
+  --paper-2: #f3eeea;     /* the lower half of a card */
+  --glow: rgba(255, 244, 216, .8);
+  --shade: rgba(34, 26, 42, .24);
+  --seal: #6b1d5e; --seal-ink: #fbeef7;
+  --die: #fbf6ea; --die-pip: #2a1f31;
   --display: "Marcellus", "Trajan Pro", "Times New Roman", serif;
   --body: "Alegreya Sans", "Gill Sans", "Segoe UI", system-ui, sans-serif;
   --mono: ui-monospace, "SFMono-Regular", Menlo, Consolas, monospace;
-  --r: 6px;
+  --r: 8px;
 }
 @media (prefers-color-scheme: dark) {
   :root:not([data-theme="light"]) {
     --bg: #16111a; --surface: #211a27; --sunk: #2b2232; --ink: #ece4ef; --muted: #a596ad; --line: #3b3043;
     --accent: #cf86bf; --accent-ink: #1b1220; --bronze: #d8a952; --bad: #e46f63; --good: #74c495;
     --calm: #24352c; --restless: #3d3520; --uneasy: #48311f; --reckless: #4f2722; --breaking: #6e2a26;
+    --paper: #2a2131; --paper-2: #33293b; --glow: rgba(216, 169, 82, .13); --shade: rgba(0, 0, 0, .55);
+    --seal: #8c2f7a; --seal-ink: #fbeef7; --die: #efe6d3; --die-pip: #2a1f31;
     color-scheme: dark;
   }
 }
@@ -39,785 +50,1411 @@
   --bg: #16111a; --surface: #211a27; --sunk: #2b2232; --ink: #ece4ef; --muted: #a596ad; --line: #3b3043;
   --accent: #cf86bf; --accent-ink: #1b1220; --bronze: #d8a952; --bad: #e46f63; --good: #74c495;
   --calm: #24352c; --restless: #3d3520; --uneasy: #48311f; --reckless: #4f2722; --breaking: #6e2a26;
+  --paper: #2a2131; --paper-2: #33293b; --glow: rgba(216, 169, 82, .13); --shade: rgba(0, 0, 0, .55);
+  --seal: #8c2f7a; --seal-ink: #fbeef7; --die: #efe6d3; --die-pip: #2a1f31;
+  color-scheme: dark;
+}
+/* The night is one visual world: always dark, whatever the theme. */
+.stage {
+  --bg: #0e0a12; --surface: #1b1521; --sunk: #2b2232; --ink: #f0e8f2; --muted: #b3a5ba; --line: #43364d;
+  --accent: #d596c6; --accent-ink: #1b1220; --bronze: #e0b565; --bad: #ee7b6f; --good: #7ccc9d;
+  --paper: #281f2f; --paper-2: #32273b; --glow: rgba(224, 181, 101, .2); --shade: rgba(0, 0, 0, .6);
+  --seal: #8c2f7a; --seal-ink: #fbeef7; --die: #efe6d3; --die-pip: #2a1f31;
   color-scheme: dark;
 }
 
 * { box-sizing: border-box; }
 html, body { margin: 0; }
-body {
-  background: var(--bg); color: var(--ink);
-  font: 16px/1.4 var(--body);
-  padding: 0 16px; padding-block: 12px 48px;
-}
-h1, h2, h3 { font-family: var(--display); font-weight: 400; margin: 0; text-wrap: balance; }
-button { font: inherit; color: inherit; }
-button:focus-visible, summary:focus-visible, input:focus-visible, select:focus-visible, textarea:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
-.num { font-variant-numeric: tabular-nums; }
-h1 .num, h2 .num, h3 .num, .pool b, .odds .pct, .die, .turn-num { font-family: var(--body); font-weight: 500; }
-.eyebrow { font-size: 12px; letter-spacing: .12em; text-transform: uppercase; color: var(--muted); margin: 0; }
+html.locked { overflow: hidden; }
+body { background: var(--bg); color: var(--ink); font: 17px/1.45 var(--body); font-variant-numeric: lining-nums; }
+h1, h2, h3, h4 { font-family: var(--display); font-weight: 400; margin: 0; text-wrap: balance; line-height: 1.15; }
+p { margin: 0; }
+ul, ol { margin: 0; padding: 0; list-style: none; }
+button, input, textarea { font: inherit; color: inherit; }
+button:focus-visible, summary:focus-visible, input:focus-visible, textarea:focus-visible, [tabindex]:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+.vh { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+.num { font-variant-numeric: lining-nums tabular-nums; }
+.eyebrow { font-size: 13px; letter-spacing: .12em; text-transform: uppercase; color: var(--muted); }
 .muted { color: var(--muted); }
 .bad-text { color: var(--bad); }
 .good-text { color: var(--good); }
+.x { color: var(--bad); }
 
-.wrap { max-width: 1180px; margin: 0 auto; display: grid; gap: 16px; }
+.page { padding: 0 16px 64px; background: radial-gradient(1100px 560px at 50% -120px, var(--glow), transparent 72%); }
+.wrap { max-width: 1200px; margin: 0 auto; display: grid; gap: 22px; }
+.wrap > * { min-width: 0; }
 
-/* header */
-.top { display: flex; flex-wrap: wrap; align-items: baseline; gap: 8px 16px; }
-.top h1 { font-size: 26px; letter-spacing: .04em; }
-.top .turn { font-family: var(--display); font-size: 20px; color: var(--accent); }
-.top .spacer { flex: 1; }
-.top details { position: relative; }
-.newgame { display: grid; gap: 8px; padding: 12px; background: var(--surface); border: 1px solid var(--line); border-radius: var(--r); margin-top: 8px; min-width: 0; }
-.newgame label { display: grid; gap: 2px; font-size: 14px; color: var(--muted); }
-.newgame select, .newgame input { font: inherit; padding: 6px 8px; border: 1px solid var(--line); border-radius: 4px; background: var(--bg); color: var(--ink); }
-
-.btn { border: 1px solid var(--line); background: var(--surface); padding: 8px 14px; border-radius: 999px; cursor: pointer; line-height: 1.2; }
-.btn:hover:not(:disabled) { border-color: var(--accent); }
-.btn.primary { background: var(--accent); color: var(--accent-ink); border-color: var(--accent); }
+/* ------------------------------------------------------------ buttons */
+.btn { background: var(--paper); border: 1px solid var(--line); border-radius: 999px; padding: 9px 16px; min-height: 42px; line-height: 1.2; cursor: pointer; text-align: center; }
+.btn:hover { border-color: var(--accent); }
+.btn.primary { background: var(--accent); color: var(--accent-ink); border-color: var(--accent); font-weight: 500; }
+.btn.quiet { background: transparent; }
 .btn.danger { border-color: var(--bad); color: var(--bad); }
-.btn.small { padding: 4px 10px; font-size: 14px; }
-.btn:disabled { opacity: .45; cursor: not-allowed; }
-summary.btn { list-style: none; display: inline-block; }
-summary.btn::-webkit-details-marker { display: none; }
+.btn.small { padding: 6px 12px; min-height: 36px; font-size: 16px; }
+.btn .sub { display: block; font-size: 14px; opacity: .85; }
+.btn[aria-disabled="true"] { opacity: .5; cursor: help; border-style: dashed; }
+.btn.primary[aria-disabled="true"] { background: transparent; color: var(--ink); border-color: var(--muted); }
+.row { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
 
-.layout { display: grid; gap: 16px; grid-template-columns: minmax(0, 1fr); }
-@media (min-width: 960px) { .layout { grid-template-columns: minmax(0, 1fr) 340px; align-items: start; } }
-.col { display: grid; gap: 16px; min-width: 0; }
+/* ------------------------------------------------------------- header */
+.top { display: flex; flex-wrap: wrap; align-items: flex-end; gap: 6px 18px; padding-top: 18px; }
+.top h1 { font-size: 30px; letter-spacing: .05em; }
+.top .turn { font-family: var(--display); font-size: 21px; color: var(--accent); }
+.top .spacer { flex: 1; }
+.house { font-size: 15px; color: var(--muted); flex-basis: 100%; }
+.house b { color: var(--ink); font-weight: 500; }
 
-.panel { background: var(--surface); border: 1px solid var(--line); border-radius: var(--r); padding: 14px; min-width: 0; }
-.panel > h2 { font-size: 18px; margin-bottom: 10px; }
-.panel-head { display: flex; justify-content: space-between; align-items: baseline; gap: 8px; margin-bottom: 10px; flex-wrap: wrap; }
-.panel-head h2 { font-size: 18px; }
+.status { position: sticky; top: 0; z-index: 4; margin: 12px -16px 18px; padding: 7px 16px; background: color-mix(in srgb, var(--bg) 90%, transparent); backdrop-filter: blur(6px); border-bottom: 1px solid var(--line); }
+.status-in { max-width: 1200px; margin: 0 auto; display: flex; flex-wrap: wrap; gap: 2px 18px; align-items: baseline; font-size: 16px; }
+.status b { font-weight: 700; font-variant-numeric: lining-nums tabular-nums; }
+.status .dot { display: inline-block; width: 11px; height: 11px; border-radius: 50%; border: 1px solid var(--muted); margin-right: 5px; vertical-align: -1px; }
+.status .push { margin-left: auto; }
+@media (max-width: 560px) { .status .st-turn { display: none; } }
 
-/* the Emperor and the strike */
-.foe { display: grid; gap: 12px; grid-template-columns: minmax(0, 1fr); }
-@media (min-width: 640px) { .foe { grid-template-columns: minmax(0, 1fr) minmax(0, 1.2fr); } }
-.emperor { border: 2px solid var(--accent); border-radius: var(--r); padding: 12px 14px; background: var(--bg); display: grid; gap: 6px; align-content: start; }
-.emperor h2 { font-size: 24px; color: var(--accent); }
-.emperor .quirk { margin: 0; font-style: italic; }
-.emperor .tgt { margin: 0; font-size: 15px; }
-.strike { display: grid; gap: 8px; align-content: start; }
-.meter { height: 10px; background: var(--sunk); border-radius: 999px; overflow: hidden; }
-.meter > span { display: block; height: 100%; background: var(--bronze); }
-.meter.ok > span { background: var(--good); }
-.strike .line { margin: 0; font-size: 15px; }
-.odds { display: flex; align-items: baseline; gap: 10px; flex-wrap: wrap; }
-.odds .pct { font-family: var(--display); font-size: 30px; line-height: 1; }
+/* --------------------------------------------------- section headings */
+.sec-head { display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 14px; margin-bottom: 10px; }
+.sec-head h2 { font-size: 24px; letter-spacing: .03em; }
+.sec-head p { color: var(--muted); font-size: 16px; }
 
-/* pressure */
-.track { display: grid; grid-template-columns: repeat(21, minmax(0, 1fr)); gap: 2px; }
-.cell { text-align: center; font-size: 12px; padding: 4px 0; border-radius: 3px; color: var(--ink); font-variant-numeric: tabular-nums; }
-.cell.calm { background: var(--calm); } .cell.restless { background: var(--restless); } .cell.uneasy { background: var(--uneasy); }
-.cell.reckless { background: var(--reckless); } .cell.breaking { background: var(--breaking); }
-.cell.now { outline: 2px solid var(--ink); outline-offset: -2px; font-weight: 700; }
-@media (max-width: 480px) { .cell { font-size: 10px; letter-spacing: -0.04em; } }
-.bandnames { display: grid; grid-template-columns: 5fr 5fr 5fr 5fr 1.3fr; gap: 2px; font-size: 12px; color: var(--muted); margin-top: 4px; }
-.bandnames span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.effects { list-style: none; padding: 0; margin: 10px 0 0; display: grid; gap: 4px; font-size: 14px; }
-.effects li { display: flex; gap: 8px; }
-.effects .box { flex: none; width: 16px; height: 16px; border: 1.5px solid var(--muted); border-radius: 3px; display: grid; place-items: center; font-size: 12px; margin-top: 2px; }
-.effects li.fired { color: var(--muted); }
-.effects li.fired .box { background: var(--ink); color: var(--bg); border-color: var(--ink); }
-.effects li.here { font-weight: 500; }
+/* ------------------------------------------------------------ the plan */
+.sheet { background: var(--surface); border: 1px solid var(--line); border-radius: 14px; box-shadow: 0 18px 36px -26px var(--shade); }
+.slots { display: grid; grid-template-columns: minmax(0, 1fr); }
+.slot { padding: 16px; display: grid; gap: 12px; align-content: start; min-width: 0; position: relative; }
+.slot + .slot { border-top: 1px solid var(--line); }
+@media (min-width: 900px) {
+  .slots { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+  .slot + .slot { border-top: 0; border-left: 1px solid var(--line); }
+}
+.slot.secured { background: color-mix(in srgb, var(--seal) 7%, transparent); }
+.slot-head { display: flex; align-items: baseline; gap: 10px; min-height: 34px; }
+.slot-head h3 { font-size: 21px; letter-spacing: .14em; text-transform: uppercase; }
+.slot-help { color: var(--muted); font-size: 16px; flex: 1; }
 
-/* your turn */
-.steps { display: flex; flex-wrap: wrap; gap: 4px; margin: 0 0 10px; padding: 0; list-style: none; font-size: 13px; }
-.steps li { padding: 2px 8px; border-radius: 999px; border: 1px solid var(--line); color: var(--muted); }
-.steps li.on { background: var(--ink); color: var(--bg); border-color: var(--ink); }
+.sealbox { display: inline-flex; align-items: center; gap: 8px; font-family: var(--display); font-size: 17px; letter-spacing: .08em; text-transform: uppercase; color: var(--accent); align-self: center; }
+.seal { flex: none; width: 34px; height: 34px; border-radius: 50%; display: grid; place-items: center; color: var(--seal-ink); transform: rotate(-9deg);
+  background: radial-gradient(circle at 34% 30%, color-mix(in srgb, var(--seal) 72%, white), var(--seal) 58%, color-mix(in srgb, var(--seal) 76%, black));
+  box-shadow: 0 0 0 2px color-mix(in srgb, var(--seal) 78%, black) inset, 0 3px 7px -2px var(--shade); }
+.seal svg { width: 56%; height: 56%; }
+.seal.big { width: 64px; height: 64px; }
+.seal.stamp { animation: stamp .45s cubic-bezier(.2, 1.4, .4, 1) both; }
+@keyframes stamp { from { transform: rotate(-24deg) scale(1.9); opacity: 0; } to { transform: rotate(-9deg) scale(1); opacity: 1; } }
+
+.intel { border-radius: var(--r); display: grid; gap: 4px; min-width: 0; }
+.intel.up { background: var(--paper); border: 1px solid var(--line); padding: 10px 12px; box-shadow: 0 5px 10px -8px var(--shade); }
+.intel-top { display: flex; flex-wrap: wrap; gap: 4px 10px; align-items: baseline; justify-content: space-between; }
+.intel-name { font-family: var(--display); font-size: 19px; }
+.intel .needs { font-size: 15px; color: var(--muted); white-space: nowrap; }
+.intel .quirk { font-size: 13px; letter-spacing: .1em; text-transform: uppercase; color: var(--bronze); }
+.intel-line { font-style: italic; font-size: 16px; }
+.intel.down { padding: 6px; border: 1px solid color-mix(in srgb, var(--accent) 40%, var(--line));
+  background: repeating-linear-gradient(135deg, color-mix(in srgb, var(--accent) 22%, var(--surface)) 0 7px, color-mix(in srgb, var(--accent) 11%, var(--surface)) 7px 14px); }
+.intel-back { background: var(--surface); border-radius: 5px; padding: 8px 10px; display: grid; gap: 6px; }
+.intel-back .intel-name { color: var(--accent); }
+.could { display: grid; gap: 3px; font-size: 16px; }
+.could li { display: flex; flex-wrap: wrap; gap: 2px 8px; align-items: baseline; }
+.could .f { font-size: 14px; color: var(--muted); }
+.could .f.yes { color: var(--good); } .could .f.no { color: var(--bad); }
+.intel.turning { animation: turn .7s ease-out both; }
+@keyframes turn { from { transform: perspective(700px) rotateX(-88deg); opacity: .2; } to { transform: none; opacity: 1; } }
+
+.slot-body { display: flex; flex-wrap: wrap; gap: 12px 14px; align-items: flex-start; }
+.who { flex: 1 1 178px; min-width: 0; display: grid; gap: 8px; align-content: start; }
+.plate { display: flex; gap: 10px; align-items: center; background: var(--paper); border: 1px solid var(--line); border-radius: var(--r); padding: 8px 10px; position: relative; z-index: 2; box-shadow: 0 6px 12px -8px var(--shade); }
+.coin { flex: none; width: 38px; height: 38px; border-radius: 50%; display: grid; place-items: center; font-family: var(--display); font-size: 21px; color: var(--bronze); border: 2px solid var(--bronze);
+  background: radial-gradient(circle at 34% 28%, color-mix(in srgb, var(--bronze) 26%, var(--paper)), var(--paper) 70%); }
+.pn { display: grid; min-width: 0; }
+.pn .name { font-family: var(--display); font-size: 21px; line-height: 1.1; }
+.pn .ptitle { font-size: 15px; color: var(--muted); line-height: 1.2; }
+.stackbox { display: grid; }
+.fan { margin: -7px 7px 0; position: relative; z-index: 1; display: grid; }
+.fan li { background: var(--paper); border: 1px solid var(--line); border-radius: 0 0 7px 7px; padding: 11px 9px 6px; margin-top: -5px; display: flex; gap: 6px; justify-content: space-between; align-items: baseline; font-size: 16px; line-height: 1.2; position: relative; z-index: calc(10 - var(--i)); box-shadow: 0 4px 6px -5px var(--shade); }
+.fan li:first-child { margin-top: 0; }
+.fan li:nth-child(odd) { transform: translateX(2px) rotate(.35deg); }
+.fan li:nth-child(even) { transform: translateX(-3px) rotate(-.4deg); }
+.fan li.bad .tn { color: var(--bad); }
+.fan .topmark { font-size: 13px; letter-spacing: .08em; text-transform: uppercase; color: var(--muted); margin-left: 4px; }
+.fan li.slide { animation: slide .55s cubic-bezier(.2, .8, .3, 1) both; }
+@keyframes slide { from { transform: translateY(34px) rotate(3deg); opacity: 0; } to { opacity: 1; } }
+.nostack { font-size: 15px; color: var(--muted); padding: 2px 2px 0; }
+
+.tags { display: flex; flex-wrap: wrap; gap: 5px; align-items: center; font-size: 15px; }
+.tag { font-size: 14px; line-height: 1.3; padding: 1px 8px; border-radius: 999px; border: 1px solid var(--line); background: var(--surface); white-space: nowrap; }
+.tag.need { border-color: var(--accent); color: var(--accent); font-weight: 700; }
+.tag.jumpy { border-color: var(--bad); color: var(--bad); }
+.tag.cost { border-color: var(--bronze); color: var(--bronze); font-weight: 700; font-size: 15px; }
+.rival { color: var(--muted); font-size: 15px; }
+.rival.on { color: var(--bad); }
+
+.nerve { flex: 1 1 158px; min-width: 0; display: flex; flex-wrap: wrap; gap: 8px 16px; align-items: flex-start; }
+.pipbox { display: grid; gap: 5px; }
+.pips { display: flex; gap: 3px; }
+.pip { width: 24px; height: 24px; border-radius: 50%; display: grid; place-items: center; font-size: 13px; font-weight: 700; border: 1.5px solid var(--line); color: var(--muted); font-variant-numeric: lining-nums tabular-nums; }
+.pip.on { background: var(--ink); border-color: var(--ink); color: var(--surface); }
+.pip.maybe { border-style: dashed; border-color: var(--ink); color: var(--ink); }
+.holds { font-size: 16px; font-weight: 500; line-height: 1.25; }
+.fit { font-size: 15px; }
+.fit.yes { color: var(--good); } .fit.no { color: var(--bad); } .fit.unk { color: var(--muted); }
+.tally { flex: 1 1 150px; display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 0 8px; font-size: 15px; line-height: 1.35; align-content: start; }
+.tally .n { text-align: right; font-variant-numeric: lining-nums tabular-nums; font-weight: 700; }
+.tally .zero { color: var(--muted); font-weight: 400; }
+.tally .tot { border-top: 1px solid var(--ink); padding-top: 2px; margin-top: 2px; font-weight: 700; }
+.warn { font-size: 15px; line-height: 1.35; padding: 7px 10px; border-left: 3px solid var(--bad); background: color-mix(in srgb, var(--bad) 9%, transparent); border-radius: 0 6px 6px 0; }
+.slot .empty { border: 1.5px dashed var(--line); border-radius: var(--r); padding: 14px 12px; color: var(--muted); display: grid; gap: 8px; font-size: 16px; }
+.confirm { border: 1px solid var(--bad); border-radius: var(--r); padding: 10px 12px; display: grid; gap: 8px; font-size: 16px; background: color-mix(in srgb, var(--bad) 6%, var(--paper)); }
+
+.tonight { border-top: 1px solid var(--line); padding: 14px 16px; display: flex; flex-wrap: wrap; gap: 12px 24px; align-items: center; }
+.chance { display: flex; align-items: baseline; gap: 10px; }
+.chance .big { font-family: var(--body); font-weight: 500; font-size: 38px; line-height: 1; color: var(--accent); white-space: nowrap; }
+.chance .lbl { font-size: 16px; max-width: 13em; line-height: 1.25; }
+.tonight .detail { flex: 1 1 260px; font-size: 16px; color: var(--muted); line-height: 1.35; min-width: 0; }
+.tonight .detail b { color: var(--ink); font-weight: 500; }
+.reh { display: grid; gap: 4px; font-size: 15px; color: var(--muted); }
+.boxes { display: flex; gap: 4px; }
+.box { width: 18px; height: 18px; border: 1.5px solid var(--muted); border-radius: 3px; display: grid; place-items: center; }
+.box.on { background: var(--ink); border-color: var(--ink); }
+.box.on::after { content: ""; width: 9px; height: 5px; border-left: 2px solid var(--surface); border-bottom: 2px solid var(--surface); transform: rotate(-45deg) translate(1px, -1px); }
+
+/* ---------------------------------------------------- lower two columns */
+.lower { display: grid; gap: 28px; grid-template-columns: minmax(0, 1fr); align-items: start; }
+@media (min-width: 1000px) { .lower { grid-template-columns: minmax(0, 1fr) 372px; } }
+.col { display: grid; gap: 28px; min-width: 0; }
+.col > * { min-width: 0; }
+
+/* ------------------------------------------------------------- the turn */
+.steps { display: flex; flex-wrap: wrap; gap: 2px 14px; font-size: 15px; color: var(--muted); }
+.steps li.on { color: var(--accent); font-weight: 700; }
 .steps li.done { text-decoration: line-through; }
-.prompt { margin: 0 0 10px; font-size: 17px; }
-.actions { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 12px; }
-.pool { display: flex; flex-wrap: wrap; gap: 16px; align-items: baseline; margin-bottom: 10px; }
-.pool b { font-family: var(--display); font-size: 26px; font-weight: 400; }
-.preview { background: var(--bg); border: 1px dashed var(--line); border-radius: var(--r); padding: 8px 10px; margin-bottom: 10px; font-size: 15px; }
-.flash { border-left: 4px solid var(--bronze); background: var(--bg); padding: 8px 12px; border-radius: 0 var(--r) var(--r) 0; margin-bottom: 10px; }
-.flash.bad { border-color: var(--bad); }
-.error { color: var(--bad); margin: 0 0 8px; }
+.hint { font-size: 19px; line-height: 1.35; margin-bottom: 12px; max-width: 46em; }
+.purse { display: flex; flex-wrap: wrap; gap: 4px 22px; align-items: baseline; margin-bottom: 12px; }
+.purse .coinage { font-size: 17px; }
+.purse .coinage b { font-family: var(--body); font-weight: 500; font-size: 30px; line-height: 1; margin-right: 5px; font-variant-numeric: lining-nums tabular-nums; }
+.purse .note { color: var(--muted); font-size: 15px; }
 
-.hand { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 8px; }
-.card { text-align: left; display: grid; gap: 4px; align-content: start; padding: 8px 10px; border: 1px solid var(--line); border-radius: var(--r); background: var(--bg); cursor: pointer; min-height: 120px; }
-.card:hover:not(:disabled) { border-color: var(--accent); }
-.card.sel { border: 2px solid var(--accent); padding: 7px 9px; background: var(--surface); }
-.card.bad { border-color: color-mix(in srgb, var(--bad) 55%, var(--line)); }
-.card.bad .cname { color: var(--bad); }
-.card.played { opacity: .7; cursor: default; min-height: 0; }
-.card.actedwith { opacity: 1; border-width: 2px; padding: 7px 9px; border-color: var(--accent); }
-.card .owner { font-size: 11px; letter-spacing: .1em; text-transform: uppercase; color: var(--muted); }
-.card .cname { font-family: var(--display); font-size: 16px; line-height: 1.15; }
-.card .half { font-size: 14px; display: block; }
-.card .half i { font-style: normal; font-size: 11px; letter-spacing: .08em; text-transform: uppercase; color: var(--muted); display: block; }
-.card .act { padding-bottom: 4px; border-bottom: 1px solid var(--line); }
-.playedrow { display: grid; grid-template-columns: repeat(auto-fill, minmax(130px, 1fr)); gap: 6px; margin-bottom: 12px; }
+.hand { display: grid; grid-template-columns: repeat(auto-fill, minmax(138px, 1fr)); gap: 10px; }
+@media (max-width: 420px) { .hand { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+.card { text-align: left; background: var(--paper); border: 1px solid var(--line); border-radius: 10px; padding: 0; display: flex; flex-direction: column; overflow: hidden; min-width: 0; box-shadow: 0 10px 16px -12px var(--shade); transition: transform .15s ease, box-shadow .15s ease; }
+button.card { cursor: pointer; }
+button.card:hover { border-color: var(--accent); }
+.card .c-top { display: flex; justify-content: space-between; gap: 6px; align-items: center; padding: 8px 10px 0; min-height: 31px; }
+.card .c-owner { font-size: 13px; letter-spacing: .1em; text-transform: uppercase; color: var(--muted); }
+.card .c-name { font-family: var(--display); font-size: 19px; line-height: 1.15; padding: 3px 10px 9px; }
+.card .c-half { display: block; padding: 6px 10px 8px; font-size: 16px; line-height: 1.25; }
+.card .c-act { border-top: 1px solid var(--line); flex: 1; }
+.card .c-res { background: var(--paper-2); border-top: 1px dashed var(--muted); }
+.card .c-lbl { display: block; font-size: 13px; letter-spacing: .1em; text-transform: uppercase; color: var(--muted); }
+.card.bad .c-name { color: var(--bad); }
+.card.sel { transform: translateY(-7px); border-color: var(--accent); box-shadow: 0 0 0 2px var(--accent), 0 18px 22px -14px var(--shade); }
+.card.small .c-act { display: none; }
+.card.small .c-name { font-size: 17px; padding-bottom: 6px; }
+.card.small .c-res { flex: 1; }
+.card.acted { opacity: .75; }
+.inplay { display: grid; grid-template-columns: repeat(auto-fill, minmax(138px, 1fr)); gap: 8px; margin-bottom: 4px; }
+@media (max-width: 420px) { .inplay { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+.label { font-size: 13px; letter-spacing: .12em; text-transform: uppercase; color: var(--muted); margin: 14px 0 6px; }
 
-/* market and crew */
-.market { display: grid; grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); gap: 10px; }
-.person { border: 1px solid var(--line); border-radius: var(--r); padding: 10px 12px; display: grid; gap: 6px; align-content: start; background: var(--bg); }
-.person h3 { font-size: 18px; }
-.person .title { color: var(--muted); font-size: 14px; }
-.person p { margin: 0; font-size: 14px; }
-.tags { display: flex; flex-wrap: wrap; gap: 4px; }
-.tag { font-size: 12px; padding: 1px 7px; border-radius: 999px; border: 1px solid var(--line); background: var(--surface); }
-.tag.role { border-color: var(--accent); color: var(--accent); }
-.tag.warn { border-color: var(--bad); color: var(--bad); }
-.tag.cost { border-color: var(--bronze); color: var(--bronze); font-weight: 700; }
-.brings { list-style: none; padding: 0; margin: 0; display: grid; gap: 3px; font-size: 13px; color: var(--muted); }
-.brings b { color: var(--ink); font-weight: 500; }
-.brings .badname { color: var(--bad); }
-.person .btn { justify-self: start; }
+.tray { margin-top: 12px; border: 1px solid var(--accent); border-radius: var(--r); background: var(--surface); padding: 12px 14px; display: grid; gap: 12px; }
+.tray h3 { font-size: 20px; }
+.tray-part { display: grid; gap: 6px; }
+.tray-part p { font-size: 16px; line-height: 1.35; }
+.go { display: flex; flex-wrap: wrap; gap: 10px 16px; align-items: center; margin-top: 16px; }
+.go .cap { font-size: 16px; color: var(--muted); flex: 1 1 240px; line-height: 1.35; }
+.go .cap b { color: var(--ink); font-weight: 500; }
 
-.crew { list-style: none; padding: 0; margin: 0; display: grid; gap: 8px; }
-.crew li { display: grid; gap: 4px; padding-bottom: 8px; border-bottom: 1px solid var(--line); }
-.crew li:last-child { border-bottom: 0; padding-bottom: 0; }
-.crew .who { display: flex; justify-content: space-between; gap: 8px; align-items: baseline; }
-.crew .who b { font-family: var(--display); font-weight: 400; font-size: 17px; }
-.crew li > .btn { justify-self: start; }
-.confirm { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; font-size: 14px; }
+.menu { display: grid; margin-top: 6px; border-top: 1px solid var(--line); }
+.menu li { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 4px 14px; align-items: center; padding: 9px 0; border-bottom: 1px solid var(--line); }
+.menu .what { display: grid; gap: 1px; min-width: 0; }
+.menu .what b { font-weight: 700; }
+.menu .cost { color: var(--bronze); font-weight: 700; white-space: nowrap; }
+.menu .what .more { font-size: 15px; color: var(--muted); line-height: 1.3; }
+.menu .ctl { display: flex; flex-wrap: wrap; gap: 6px; justify-content: flex-end; }
+.menu .picker { grid-column: 1 / -1; }
+.menu.wait { opacity: .78; }
+.picker { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; font-size: 16px; }
+details.zone { margin-top: 14px; font-size: 16px; }
+details.zone summary { cursor: pointer; color: var(--muted); }
+.zonelist { margin: 6px 0 0; padding-left: 20px; list-style: disc; font-size: 16px; columns: 2; }
 
-/* sheet */
-.stats { display: grid; gap: 6px; }
-.stat { display: grid; grid-template-columns: 82px minmax(0, 1fr) 24px; gap: 8px; align-items: center; font-size: 14px; }
-.stat.key .label { color: var(--accent); font-weight: 700; }
-.pips { display: grid; grid-template-columns: repeat(10, minmax(0, 1fr)); gap: 2px; }
-.pips.five { grid-template-columns: repeat(5, minmax(0, 1fr)); max-width: 50%; }
-.pips.three { grid-template-columns: repeat(3, minmax(0, 1fr)); max-width: 30%; }
-.pip { height: 10px; border-radius: 2px; background: var(--sunk); }
-.pip.on { background: var(--ink); }
-.stat.key .pip.on { background: var(--accent); }
-.onceuse { display: flex; gap: 16px; margin-top: 10px; font-size: 14px; flex-wrap: wrap; }
+/* --------------------------------------------------- crew and the market */
+.people { display: grid; grid-template-columns: repeat(auto-fill, minmax(238px, 1fr)); gap: 12px; }
+.person { background: var(--paper); border: 1px solid var(--line); border-radius: 10px; padding: 12px; display: grid; gap: 9px; align-content: start; min-width: 0; box-shadow: 0 10px 16px -12px var(--shade); }
+.person .plate { background: none; border: 0; box-shadow: none; padding: 0; }
+.person .fan { margin: 0 4px; }
+.person .fan li:first-child { border-radius: 7px; border-top: 1px solid var(--line); padding-top: 6px; }
+.person .fan li { background: var(--surface); }
+.char { font-style: italic; font-size: 16px; line-height: 1.3; }
+.where { font-size: 15px; color: var(--muted); line-height: 1.3; }
+.brings { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; }
+.mini { border: 1px solid var(--line); border-radius: 7px; background: var(--surface); display: flex; flex-direction: column; font-size: 15px; line-height: 1.25; min-width: 0; overflow: hidden; }
+.mini .m-name { font-family: var(--display); font-size: 16px; padding: 6px 7px 2px; }
+.mini.bad .m-name { color: var(--bad); }
+.mini .m-mark { padding: 0 7px 5px; }
+.mini .m-half { padding: 4px 7px; border-top: 1px solid var(--line); }
+.mini .m-half.res { border-top-style: dashed; background: var(--paper-2); flex: 1; }
+.mini .m-lbl { display: block; font-size: 13px; letter-spacing: .08em; text-transform: uppercase; color: var(--muted); }
+.slotbtns { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 6px; }
+.slotbtns .btn { border-radius: 9px; padding: 6px 4px; min-height: 0; font-size: 16px; }
 
-details.zone summary { cursor: pointer; }
-.zonelist { margin: 6px 0 0; padding-left: 18px; font-size: 14px; }
+/* -------------------------------------------------------------- Pressure */
+.press-head { display: flex; align-items: baseline; gap: 10px; flex-wrap: wrap; margin-bottom: 10px; }
+.press-head .big { font-family: var(--body); font-weight: 500; font-size: 38px; line-height: 1; }
+.press-head h2 { font-size: 24px; }
+.press-head .bandname { font-size: 18px; color: var(--muted); }
+.track { display: grid; grid-template-columns: repeat(11, minmax(0, 1fr)); gap: 3px; background: var(--surface); border: 1px solid var(--line); border-radius: 10px; padding: 8px; }
+.cell { aspect-ratio: 1 / 1.08; border-radius: 5px; display: grid; place-items: center; font-size: 13px; font-variant-numeric: lining-nums tabular-nums; position: relative; color: var(--ink); min-width: 0; }
+.cell.calm { background: var(--calm); } .cell.restless { background: var(--restless); } .cell.uneasy { background: var(--uneasy); } .cell.reckless { background: var(--reckless); } .cell.breaking { background: var(--breaking); }
+.cell.start::before { content: ""; position: absolute; left: -2px; top: 1px; bottom: 1px; width: 2px; background: var(--ink); border-radius: 2px; }
+.cell.now { box-shadow: 0 0 0 2px var(--ink); z-index: 1; }
+.cell .n { opacity: .8; }
+.cell .ghost { width: 78%; aspect-ratio: 1; border: 1.5px dashed var(--ink); border-radius: 50%; display: grid; place-items: center; }
+.tok { width: 84%; aspect-ratio: 1; border-radius: 50%; display: grid; place-items: center; background: var(--ink); color: var(--surface); font-size: 13px; font-weight: 700; letter-spacing: -.02em; line-height: 1; }
+.tok.time { background: color-mix(in srgb, var(--ink) 58%, transparent); }
+.tok svg { width: 38%; }
+.cell.new .tok { animation: land .4s cubic-bezier(.2, 1.3, .4, 1) both; animation-delay: calc(var(--k) * 110ms); }
+@keyframes land { from { transform: translateY(-14px) scale(.4); opacity: 0; } to { transform: none; opacity: 1; } }
+.eot { margin-top: 10px; font-size: 16px; line-height: 1.35; }
+.eot b { font-weight: 700; }
+.bands { margin-top: 12px; display: grid; }
+.bands li { display: grid; grid-template-columns: 14px minmax(0, 1fr); gap: 2px 10px; padding: 7px 0; border-top: 1px solid var(--line); font-size: 16px; line-height: 1.3; }
+.bands .sw { width: 14px; height: 14px; border-radius: 3px; margin-top: 4px; border: 1px solid var(--line); }
+.bands .sw.calm { background: var(--calm); } .bands .sw.restless { background: var(--restless); } .bands .sw.uneasy { background: var(--uneasy); } .bands .sw.reckless { background: var(--reckless); } .bands .sw.breaking { background: var(--breaking); }
+.bands .bn { font-weight: 700; }
+.bands .here .bn::after { content: " · you are here"; font-weight: 400; color: var(--accent); }
+.bands .fx { grid-column: 2; color: var(--muted); font-size: 15px; }
+.bands .done .fx { text-decoration: line-through; text-decoration-color: color-mix(in srgb, var(--muted) 60%, transparent); }
+.bands .st { grid-column: 2; font-size: 15px; }
+.blame { display: grid; }
+.blame li { display: grid; grid-template-columns: 30px minmax(0, 1fr) auto; gap: 0 10px; align-items: center; padding: 7px 0; border-top: 1px solid var(--line); }
+.blame .tok { width: 30px; }
+.blame .who-n { font-weight: 700; }
+.blame .why { grid-column: 2 / -1; font-size: 15px; color: var(--muted); line-height: 1.3; }
+.blame .tot { font-family: var(--body); font-weight: 500; font-size: 22px; font-variant-numeric: lining-nums tabular-nums; }
+.sub-head { font-family: var(--display); font-size: 20px; margin: 18px 0 6px; }
 
-.log { list-style: none; margin: 0; padding: 0; display: grid; gap: 4px; max-height: 340px; overflow-y: auto; font-size: 14px; }
-.log li { padding-left: 10px; border-left: 2px solid transparent; }
-.log li.turn { font-family: var(--display); color: var(--accent); border: 0; padding: 6px 0 0; }
-.log li.band { border-color: var(--bronze); }
-.log li.pressure { color: var(--muted); }
-.log li.quiet { color: var(--muted); }
-.log li.strike { border-color: var(--accent); }
-.log li.win { border-color: var(--good); color: var(--good); font-weight: 700; }
-.log li.lose { border-color: var(--bad); color: var(--bad); font-weight: 700; }
+/* ------------------------------------------------------------ the Emperor */
+.facts { display: grid; gap: 0; }
+.facts li { padding: 9px 0; border-top: 1px solid var(--line); display: grid; gap: 2px; }
+.facts .k { font-size: 13px; letter-spacing: .12em; text-transform: uppercase; color: var(--muted); }
+.facts .v { font-family: var(--display); font-size: 19px; }
+.facts .q { font-style: italic; }
+.facts .s { font-size: 15px; color: var(--muted); }
 
-.rules { font-size: 14px; }
-.rules ol, .rules ul { padding-left: 20px; margin: 6px 0; }
-.rules table { border-collapse: collapse; width: 100%; font-variant-numeric: tabular-nums; }
-.rules th, .rules td { text-align: left; padding: 3px 6px; border-bottom: 1px solid var(--line); vertical-align: top; }
+/* --------------------------------------------------------------- the story */
+.story h3 { font-size: 18px; color: var(--accent); margin: 14px 0 4px; letter-spacing: .04em; }
+.story h3:first-child { margin-top: 0; }
+.tale { display: grid; gap: 5px; font-size: 16px; line-height: 1.35; }
+.tale li { padding-left: 11px; border-left: 2px solid transparent; }
+.tale li.night { border-color: var(--accent); }
+.tale li.k-night { font-family: var(--display); font-size: 17px; color: var(--accent); }
+.tale li.k-pressure, .tale li.k-discard, .tale li.k-market, .tale li.k-nerve, .tale li.k-roll { color: var(--muted); }
+.tale li.k-band { border-color: var(--bronze); }
+.tale li.k-bolt { border-color: var(--bad); font-style: italic; }
+.tale li.k-crack { color: var(--bad); font-style: italic; }
+.tale li.k-hold { color: var(--good); font-style: italic; }
+.tale li.k-result { font-weight: 700; }
+.tale li.k-intel { font-style: italic; }
+.foot { color: var(--muted); font-size: 15px; border-top: 1px solid var(--line); padding-top: 12px; }
+
+/* ----------------------------------------------------------------- dialogs */
+.scrim { position: fixed; inset: 0; z-index: 20; background: color-mix(in srgb, #120c16 62%, transparent); display: grid; place-items: center; padding: 14px; overflow-y: auto; }
+.dialog { background: var(--surface); color: var(--ink); border: 1px solid var(--line); border-radius: 14px; width: min(680px, 100%); max-height: calc(100vh - 28px); max-height: calc(100dvh - 28px); display: flex; flex-direction: column; box-shadow: 0 30px 60px -20px rgba(0, 0, 0, .5); }
+.dialog.wide { width: min(820px, 100%); }
+.dlg-head { display: flex; align-items: center; gap: 12px; justify-content: space-between; padding: 16px 20px 0; }
+.dlg-head h2 { font-size: 26px; }
+.dlg-body { padding: 14px 20px 20px; overflow-y: auto; display: grid; gap: 14px; }
+.dlg-body > * { min-width: 0; }
+.lead { font-size: 19px; line-height: 1.35; }
+.choices { display: grid; gap: 10px; grid-template-columns: minmax(0, 1fr); }
+@media (min-width: 620px) { .choices.two { grid-template-columns: 1fr 1fr; } }
+.choice { text-align: left; background: var(--paper); border: 1.5px solid var(--line); border-radius: 12px; padding: 14px 16px; cursor: pointer; display: grid; gap: 6px; align-content: start; box-shadow: 0 12px 18px -14px var(--shade); }
+.choice:hover { border-color: var(--accent); }
+.choice .ch-t { font-family: var(--display); font-size: 22px; }
+.choice .ch-b { font-size: 16px; line-height: 1.38; display: grid; gap: 5px; }
+.choice .ch-n { font-weight: 700; }
+.choice .ch-m { color: var(--muted); font-size: 15px; }
+.choice.risky { border-color: color-mix(in srgb, var(--bad) 55%, var(--line)); }
+.choice.risky .ch-t { color: var(--bad); }
+
+.field { display: grid; gap: 4px; }
+.field label { font-weight: 700; }
+.field input[type="text"] { padding: 9px 12px; border: 1px solid var(--line); border-radius: 8px; background: var(--paper); min-height: 42px; width: 100%; }
+.field .help { color: var(--muted); font-size: 15px; }
+details.house-rules { border: 1px solid var(--line); border-radius: 10px; background: var(--paper); }
+details.house-rules > summary { cursor: pointer; padding: 11px 14px; font-weight: 700; }
+details.house-rules > summary span { font-weight: 400; color: var(--muted); }
+.opts { padding: 0 14px 14px; display: grid; gap: 14px; }
+.opt { border: 0; border-top: 1px solid var(--line); margin: 0; padding: 12px 0 0; min-width: 0; display: grid; gap: 6px; }
+.opt legend { font-family: var(--display); font-size: 19px; padding: 0; float: left; width: 100%; }
+.opt .help { color: var(--muted); font-size: 15px; clear: both; }
+.opt label { display: grid; grid-template-columns: 22px minmax(0, 1fr); gap: 2px 6px; align-items: start; cursor: pointer; font-size: 16px; line-height: 1.35; }
+.opt input { margin: 4px 0 0; width: 16px; height: 16px; accent-color: var(--accent); }
+.opt .vl { font-weight: 700; }
+.opt .def { font-weight: 400; font-size: 14px; color: var(--bronze); margin-left: 4px; }
+.opt .vh2 { color: var(--muted); font-size: 15px; display: block; }
+.opt.changed legend::after { content: " · changed"; font-family: var(--body); font-size: 15px; color: var(--accent); }
+
+.rules { font-size: 16px; line-height: 1.42; }
+.rules h3 { font-size: 21px; margin: 4px 0 6px; }
+.rules ol, .rules ul { padding-left: 22px; display: grid; gap: 4px; }
+.rules ol { list-style: decimal; } .rules ul { list-style: disc; }
+.rules section { display: grid; gap: 6px; }
 .tablewrap { overflow-x: auto; }
+.rules table { border-collapse: collapse; width: 100%; font-variant-numeric: lining-nums tabular-nums; }
+.rules th, .rules td { text-align: left; padding: 5px 8px 5px 0; border-bottom: 1px solid var(--line); vertical-align: top; }
+.rules th { font-size: 13px; letter-spacing: .08em; text-transform: uppercase; color: var(--muted); font-weight: 400; }
 
-/* modal */
-.scrim { position: fixed; inset: 0; background: color-mix(in srgb, var(--ink) 45%, transparent); display: grid; place-items: center; padding: 16px; z-index: 10; overflow-y: auto; }
-.modal { background: var(--surface); color: var(--ink); border-radius: 10px; border: 1px solid var(--line); padding: 20px; width: min(560px, 100%); display: grid; gap: 12px; max-height: calc(100% - 16px); overflow-y: auto; }
-.modal h2 { font-size: 26px; }
-.modal .sum { margin: 0; padding-left: 18px; }
-.die { width: 84px; height: 84px; border-radius: 14px; border: 2px solid var(--ink); display: grid; place-items: center; font-family: var(--display); font-size: 48px; justify-self: center; background: var(--bg); }
-.die.rolling { animation: tumble .6s ease-out; }
-@keyframes tumble { 0% { transform: rotate(-200deg) scale(.6); } 70% { transform: rotate(15deg) scale(1.05); } 100% { transform: none; } }
-@media (prefers-reduced-motion: reduce) { .die.rolling { animation: none; } }
-.verdict { font-family: var(--display); font-size: 28px; text-align: center; margin: 0; }
-.verdict.win { color: var(--good); } .verdict.lose { color: var(--bad); }
-textarea.logentry { width: 100%; min-height: 220px; font: 13px/1.4 var(--mono); padding: 8px; border: 1px solid var(--line); border-radius: 4px; background: var(--bg); color: var(--ink); resize: vertical; }
+.ending { text-align: center; display: grid; gap: 8px; padding: 6px 0 4px; }
+.ending .e-t { font-family: var(--display); font-size: 36px; line-height: 1.1; }
+.ending.win .e-t { color: var(--accent); } .ending.lose .e-t { color: var(--bad); }
+.ending .e-s { font-family: var(--display); font-size: 21px; }
+.ending .e-b { font-size: 18px; line-height: 1.45; max-width: 34em; margin: 0 auto; }
+.ending .e-f { color: var(--muted); font-size: 16px; }
+textarea.logentry { width: 100%; min-height: 230px; font: 13px/1.45 var(--mono); padding: 10px; border: 1px solid var(--line); border-radius: 8px; background: var(--paper); resize: vertical; }
+
+.toast { position: fixed; left: 50%; bottom: 18px; transform: translateX(-50%); z-index: 40; background: var(--ink); color: var(--bg); padding: 10px 16px; border-radius: 10px; font-size: 16px; line-height: 1.35; width: max-content; max-width: min(560px, calc(100vw - 28px)); box-shadow: 0 14px 30px -10px rgba(0, 0, 0, .5); }
+
+/* ---------------------------------------------------------------- the night */
+.stage { position: fixed; inset: 0; z-index: 30; overflow-y: auto; color: var(--ink);
+  background: radial-gradient(640px 420px at 50% 0, var(--glow), transparent 70%), var(--bg); }
+.stage-in { max-width: 720px; margin: 0 auto; padding: 22px 16px 40px; display: grid; gap: 16px; }
+.stage-head { text-align: center; display: grid; gap: 8px; }
+.stage-head h2 { font-size: 34px; letter-spacing: .12em; text-transform: uppercase; color: var(--bronze); }
+.stage-sub { color: var(--muted); font-size: 16px; }
+.stations { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 6px; margin-top: 4px; }
+.stations li { border: 1px solid var(--line); border-radius: 9px; padding: 6px 8px; display: grid; gap: 0; font-size: 15px; line-height: 1.25; background: var(--surface); min-width: 0; }
+.stations .s-slot { font-size: 13px; letter-spacing: .12em; text-transform: uppercase; color: var(--muted); }
+.stations .s-who { font-family: var(--display); font-size: 18px; }
+.stations .s-st { color: var(--muted); }
+.stations li.now { border-color: var(--bronze); box-shadow: 0 0 0 1px var(--bronze); }
+.stations li.secured { border-color: var(--seal); background: color-mix(in srgb, var(--seal) 30%, var(--surface)); }
+.stations li.secured .s-st { color: var(--accent); }
+.stations li.cracked { border-color: var(--bad); }
+.stations li.cracked .s-st { color: var(--bad); }
+.scene { background: var(--surface); border: 1px solid var(--line); border-radius: 14px; padding: 18px; display: grid; gap: 14px; box-shadow: 0 30px 60px -30px #000; }
+.scene > * { min-width: 0; }
+.scene-top { display: flex; align-items: baseline; gap: 10px; flex-wrap: wrap; }
+.scene-top h3 { font-size: 22px; letter-spacing: .14em; text-transform: uppercase; }
+.scene .who { flex: 1 1 220px; }
+.scene .under { font-size: 16px; color: var(--muted); line-height: 1.35; }
+.scene .nerve { flex: 1 1 230px; }
+.scene .holds { font-size: 20px; font-family: var(--display); font-weight: 400; }
+.scene .sumline { font-size: 16px; color: var(--muted); line-height: 1.35; }
+.scene .sumline b { color: var(--ink); }
+.rollbox { display: grid; justify-items: center; gap: 12px; padding: 6px 0 2px; text-align: center; }
+.die { width: 92px; height: 92px; border-radius: 18px; background: var(--die); display: grid; grid-template-columns: repeat(3, 1fr); grid-template-rows: repeat(3, 1fr); padding: 15px; gap: 4px; box-shadow: 0 -6px 0 rgba(0, 0, 0, .12) inset, 0 16px 26px -12px #000; color: var(--die-pip); }
+.die i { border-radius: 50%; }
+.die i.p { background: var(--die-pip); }
+.die b { grid-column: 1 / -1; grid-row: 1 / -1; display: grid; place-items: center; font-family: var(--display); font-size: 44px; font-weight: 400; }
+.die.idle { opacity: .55; }
+.die.held { box-shadow: 0 -6px 0 rgba(0, 0, 0, .12) inset, 0 0 0 4px var(--good), 0 16px 26px -12px #000; }
+.die.cracked { box-shadow: 0 -6px 0 rgba(0, 0, 0, .12) inset, 0 0 0 4px var(--bad), 0 16px 26px -12px #000; }
+.die.rolling { animation: tumble .95s cubic-bezier(.3, .6, .3, 1) both; }
+@keyframes tumble {
+  0% { transform: translateY(-46px) rotate(-260deg) scale(.82); }
+  45% { transform: translateY(0) rotate(-60deg); }
+  62% { transform: translateY(-14px) rotate(-18deg); }
+  80% { transform: translateY(0) rotate(6deg); }
+  100% { transform: none; }
+}
+.outcome { display: grid; gap: 8px; justify-items: center; min-height: 28px; }
+.outcome .r-t { color: var(--muted); font-size: 16px; }
+.outcome .r-l { font-family: var(--display); font-size: 23px; line-height: 1.3; max-width: 26em; }
+.outcome .r-l.hold { color: var(--ink); } .outcome .r-l.crack { color: var(--bad); }
+.outcome .earlier { color: var(--muted); font-size: 15px; }
+.sealed { display: flex; align-items: center; gap: 12px; font-family: var(--display); font-size: 20px; letter-spacing: .1em; text-transform: uppercase; color: var(--accent); }
+.scene-go { display: flex; justify-content: center; flex-wrap: wrap; gap: 10px; }
+.scene-go .btn { min-width: 190px; min-height: 48px; font-size: 18px; }
+.split { display: grid; gap: 14px; grid-template-columns: minmax(0, 1fr); }
+@media (min-width: 620px) { .split { grid-template-columns: 1fr 1fr; } }
+.split h4 { font-size: 20px; margin-bottom: 6px; }
+.split ul { display: grid; gap: 7px; font-size: 16px; line-height: 1.38; }
+.split li { padding-left: 12px; border-left: 2px solid var(--line); }
+.split .cost li { border-color: var(--bad); }
+.split .gain li { border-color: var(--good); }
+.then h4 { font-size: 18px; margin-bottom: 6px; color: var(--muted); }
+.then ul { display: grid; gap: 5px; font-size: 16px; line-height: 1.38; color: var(--muted); }
+.then li { padding-left: 12px; border-left: 2px solid var(--line); }
+.then b { color: var(--ink); }
+.bigline { font-family: var(--display); font-size: 24px; line-height: 1.3; text-align: center; }
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { animation: none !important; transition: none !important; }
+}
 </style>
 </head>
 <body>
-<div class="wrap" id="app"><p class="muted">Loading the plot…</p></div>
-<div id="modal-root"></div>
+<div class="page" id="app"><div class="wrap"><p class="muted" style="padding-top:24px">Laying the table…</p></div></div>
+<div id="over"></div>
 
 <script src="engine.js"></script>
 <script>
 (function () {
   'use strict';
   const E = window.ETE;
-  const SAVE_KEY = 'ete-play-v03';
   const $app = document.getElementById('app');
-  const $modal = document.getElementById('modal-root');
+  const $over = document.getElementById('over');
+  if (!E) {
+    $app.innerHTML = '<div class="wrap"><p style="padding-top:24px">The rules did not load. Keep the file engine.js beside this page and open it again.</p></div>';
+    return;
+  }
+
+  const SAVE_KEY = 'ete-play-v04';
+  const R = E.RULES, P = E.PEOPLE, SL = E.SLOTS, SN = E.SLOT_NAMES;
+
+  // A line of character for each person. Flavour only: no rule reads these.
+  const CHARACTER = {
+    aurelia: 'Knows every table worth sitting at, and talks at all of them.',
+    gaius: 'Twenty years under the standards. Still settles things with his fists.',
+    marcus: 'Cheap, strong, and known in every tavern in the city.',
+    felix: 'Welcome in half the bedrooms of Rome, and wanted in the rest.',
+    livia: 'Can be anyone for an evening. Has never missed a cue.',
+    titus: 'Half the Senate owes him money. He keeps every note.',
+    cassius: "Stands at the Emperor's door. His word carries in the palace.",
+    sextus: 'Sells remedies by day. His hands are not as steady as they were.',
+  };
+
+  // The five ways it can end, said as endings. The engine's own sentence follows each.
+  const ENDINGS = {
+    cleanHands: { title: 'The Emperor is dead', sub: 'And your hands are clean.',
+      body: 'All three held. By morning the whole city knows, and nobody can say who was behind it. You were at home all night, and a dozen people will swear to it.' },
+    steppedIn: { title: 'The Emperor is dead', sub: 'But you were seen.',
+      body: 'When it mattered you did it yourself, and it held. He is dead. Somebody saw your face in the lamplight, and one day somebody will say so.' },
+    withoutYou: { title: 'The Emperor is dead', sub: 'They went without you.',
+      body: 'The city broke before you were ready, so the crew went on their own. Every one of them held. He is dead, and nobody will ever know you had a hand in it.' },
+    caught: { title: 'You are caught', sub: 'You stepped in, and it went wrong.',
+      body: 'You were seen where you had no reason to be. The Guard has your name before dawn. The Emperor dines as usual.' },
+    foiled: { title: 'The plot is foiled', sub: 'The crew went without you, and it came apart.',
+      body: 'Pressure broke before the plan was ready. With nobody there to call it off, one crack was enough. The Emperor lives. The arrests begin in the morning.' },
+  };
 
   let g = null;
   let ui = null;
+  let M = [];              // every legal move right now
+  let LEGAL = new Set();
+  let sceneNo = 0;
+  let rollTimer = null;
+  let faceTimer = null;
 
   function freshUi(prev) {
     return {
-      selected: null,
-      confirmSilence: null,
-      feastPick: false,
-      modal: null,           // {type:'strike', stage:'confirm'|'result', ...} | {type:'gameover'}
-      flash: null,
-      error: null,
+      sel: null,            // the card picked: in your hand, or one you revealed
+      pick: null,           // an open chooser: 'feast', 'silence', or { steady: who }
+      confirm: null,        // { kind: 'slot', who, slot } or { kind: 'silence', who }
+      dialog: null,         // 'new' | 'rules' | 'end'
+      stage: null,          // the night
+      note: null,
+      anim: null,
+      logAll: false,
+      open: {},
+      ng: null,             // the new game form
       turnStart: Date.now(),
       turnTimes: [],
+      startedAt: Date.now(),
+      shown: [],            // the chance shown each time the night was tried
       gameNo: prev ? prev.gameNo : 1,
+      theme: prev ? prev.theme : null,
     };
   }
 
   // ------------------------------------------------------------ storage
 
+  function snapshot() {
+    return { g, keep: ui ? { turnTimes: ui.turnTimes, gameNo: ui.gameNo, shown: ui.shown, startedAt: ui.startedAt, theme: ui.theme } : null };
+  }
   function save() {
-    try { localStorage.setItem(SAVE_KEY, JSON.stringify({ g, ui: { turnTimes: ui.turnTimes, gameNo: ui.gameNo } })); } catch (e) { /* storage blocked */ }
+    try { localStorage.setItem(SAVE_KEY, JSON.stringify(snapshot())); } catch (e) { /* storage is not available: play on without it */ }
   }
   function load() {
     try {
       const raw = localStorage.getItem(SAVE_KEY);
       if (!raw) return null;
       const data = JSON.parse(raw);
-      if (!data || !data.g || data.g.version !== E.RULES_VERSION) return null;
-      return data;
+      return data && typeof data === 'object' ? data : null;
     } catch (e) { return null; }
   }
+  function usable(game) {
+    try {
+      return !!game && game.version === E.VERSION && Array.isArray(game.log) && E.checkInvariants(game).length === 0;
+    } catch (e) { return false; }
+  }
 
-  function startGame(opts) {
+  function startGame(seed, opts) {
     const prev = ui;
-    const finished = g && g.phase === 'gameover';
-    g = E.newGame(opts || {});
+    const finished = g && g.phase === 'over';
+    let fresh;
+    try { fresh = E.newGame(seed, opts); } catch (e) { if (ui) ui.note = e.message; return false; }
+    g = fresh;
     ui = freshUi(prev);
     if (finished) ui.gameNo += 1;
     save();
-    render();
+    return true;
   }
 
   // ------------------------------------------------------------ helpers
 
   const esc = (s) => String(s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
-  const P = E.PEOPLE, C = E.CARD_DEFS, EM = E.EMPERORS, SN = E.STAT_NAMES;
-  const pct = (x) => `${Math.round(x * 100)}%`;
-  const signed = (n) => (n > 0 ? `+${n}` : n < 0 ? `−${Math.abs(n)}` : '±0');
+  const cap = (s) => s.charAt(0).toUpperCase() + s.slice(1);
+  const count = (n, one, many) => `${n} ${n === 1 ? one : (many || `${one}s`)}`;
+  const list = (xs, word) => (xs.length <= 1 ? xs.join('') : `${xs.slice(0, -1).join(', ')} ${word || 'and'} ${xs[xs.length - 1]}`);
+  const minus = (n) => (n < 0 ? `−${-n}` : String(n));
+  const nm = (who) => P[who].name;
+  const she = (who) => P[who].pron;
+  const her = (who) => (P[who].pron === 'she' ? 'her' : 'him');
+  const hers = (who) => (P[who].pron === 'she' ? 'her' : 'his');
+  const calm = () => { try { return window.matchMedia('(prefers-reduced-motion: reduce)').matches; } catch (e) { return false; } };
 
   function roman(n) {
-    const map = [[10, 'X'], [9, 'IX'], [5, 'V'], [4, 'IV'], [1, 'I']];
+    if (!Number.isInteger(n) || n <= 0) return String(n);
     let out = '';
-    for (const [v, s] of [[50, 'L'], [40, 'XL'], ...map]) while (n >= v) { out += s; n -= v; }
+    for (const [v, s] of [[100, 'C'], [90, 'XC'], [50, 'L'], [40, 'XL'], [10, 'X'], [9, 'IX'], [5, 'V'], [4, 'IV'], [1, 'I']]) while (n >= v) { out += s; n -= v; }
+    return out;
+  }
+  function pct(x) {
+    if (x <= 0) return '0%';
+    if (x >= 1) return '100%';
+    const p = x * 100;
+    if (p < 1) return 'under 1%';
+    if (p < 10) return `${Math.round(p * 10) / 10}%`;
+    return `${Math.min(99, Math.round(p))}%`;
+  }
+  const oneIn = (x) => (x > 0 && x < 0.2 ? `about 1 in ${Math.round(1 / x)}` : '');
+  const faces = (ch) => Math.round(ch * R.dieSides);
+  const inSix = (ch) => `${faces(ch)} in ${R.dieSides}`;
+  function holdsOn(k) {
+    if (k >= R.dieSides) return 'on any roll';
+    if (k <= 0) return 'on no roll';
+    if (k === 1) return 'only on a 1';
+    return `on ${k} or less`;
+  }
+  function payText(pay) {
+    const parts = [];
+    if (pay.money) parts.push(`${pay.money} Money`);
+    if (pay.inf) parts.push(`${pay.inf} Influence`);
+    return parts.length ? parts.join(' and ') : 'nothing';
+  }
+  const names = new RegExp(`\\b(${Object.keys(P).map((k) => P[k].name).join('|')})\\b`, 'g');
+  const story = (text) => esc(text).replace(names, '<b>$1</b>');
+
+  // The move key: one string for each different move.
+  function mkey(m) {
+    return [m.type, m.card || '', m.who || '', m.slot || '', m.flip || '', m.take === undefined ? '' : m.take, m.pay ? `${m.pay.money}/${m.pay.inf}` : ''].join('|');
+  }
+  const all = (type, f) => M.filter((m) => m.type === type && (!f || f(m)));
+  const planPeople = () => SL.map((s) => g.plan[s]).filter(Boolean);
+  const lastOf = (kind, f) => { for (let i = g.log.length - 1; i >= 0; i--) if (g.log[i].kind === kind && (!f || f(g.log[i]))) return g.log[i]; return null; };
+
+  // Try a move on a copy of the game and see what the engine does. The copy
+  // has no deck to draw from, so nothing hidden can show through.
+  function sim(move) {
+    const log = g.log;
+    let h;
+    g.log = [];
+    try { h = E.clone(g); } finally { g.log = log; }
+    h.deck = []; h.discard = [];
+    try { E.apply(h, move); return { ok: true, h, log: h.log }; } catch (e) { return { ok: false, why: e.message, log: [] }; }
+  }
+
+  // What follows when Pressure lands: the engine's own sentences.
+  function chainBits(entries) {
+    const out = [];
+    for (const e of entries) {
+      if (e.kind === 'pressure' || e.kind === 'band' || e.kind === 'lose' || e.kind === 'heat' || e.kind === 'remove') out.push(e.text);
+      else if (e.kind === 'bolt') out.push(`${nm(e.who)} bolts from ${SN[e.slot]}.${e.wasSecured ? ` ${SN[e.slot]} is no longer secured.` : ''}`);
+    }
     return out;
   }
 
-  function costText(cost) {
-    const parts = [];
-    if (cost.money) parts.push(`${cost.money} Money`);
-    if (cost.inf) parts.push(`${cost.inf} Influence`);
-    return parts.join(' + ');
-  }
-  function bonusText(bonus) { return Object.keys(bonus).map((s) => `+${bonus[s]} ${SN[s]}`).join(', '); }
+  // ------------------------------------------------------------ small parts
 
-  function roleTags(who) {
+  function button(label, attrs, o) {
+    o = o || {};
+    const cls = ['btn', o.primary ? 'primary' : '', o.small ? 'small' : '', o.quiet ? 'quiet' : '', o.danger ? 'danger' : '', o.cls || ''].filter(Boolean).join(' ');
+    const data = Object.keys(attrs).map((k) => ` data-${k}="${esc(attrs[k])}"`).join('');
+    if (o.why) {
+      return `<button type="button" class="${cls}" data-action="why" data-why="${esc(o.why)}" data-k="${esc(o.k || label)}" aria-disabled="true" title="${esc(o.why)}">${label}<span class="vh"> Not now. ${esc(o.why)}</span></button>`;
+    }
+    return `<button type="button" class="${cls}"${data}${o.title ? ` title="${esc(o.title)}"` : ''}${o.focus ? ' data-autofocus="1"' : ''}>${label}</button>`;
+  }
+  // A button for one engine move. If the move is not legal now, the button is
+  // greyed and carries the engine's own reason.
+  function moveBtn(label, move, o) {
+    o = Object.assign({}, o);
+    if (!LEGAL.has(mkey(move))) {
+      const r = sim(move);
+      if (!r.ok) { o.why = r.why; o.k = mkey(move); }
+    }
+    return button(label, { action: o.action || 'move', move: JSON.stringify(move) }, o);
+  }
+
+  const tagHtml = (t, need) => `<span class="tag${need ? ' need' : ''}">${esc(E.TAGS[t].name)}</span>`;
+  const badX = '<span class="x" aria-hidden="true">✗</span><span class="vh">Bad card: </span> ';
+
+  function sealHtml(cls) {
+    return `<span class="seal ${cls || ''}" aria-hidden="true"><svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M4 10.5l4 4 8-9"/></svg></span>`;
+  }
+  const hourglass = '<svg viewBox="0 0 10 12" aria-hidden="true"><path fill="currentColor" d="M1 0h8v1.4L6.2 6 9 10.6V12H1v-1.4L3.8 6 1 1.4z"/></svg>';
+
+  function plateHtml(who) {
     const p = P[who];
-    const tags = [`<span class="tag role">${p.role}</span>`];
-    if (g.emperor === 'wife' && (who === 'aurelia' || who === 'livia')) tags.push('<span class="tag role">also a Blade</span>');
-    if (p.jumpy) tags.push('<span class="tag warn">Jumpy</span>');
-    const rivalIn = g.crew.includes(p.rival);
-    tags.push(`<span class="tag ${rivalIn ? 'warn' : ''}">Rival: ${P[p.rival].name}${rivalIn ? ' (in your crew)' : ''}</span>`);
-    return tags.join('');
+    return `<div class="plate"><span class="coin" aria-hidden="true">${esc(p.name.charAt(0))}</span><span class="pn"><span class="name">${esc(p.name)}</span><span class="ptitle">${esc(p.title)}</span></span></div>`;
   }
-
-  function cardHtml(id, opts) {
-    opts = opts || {};
-    const c = E.card(g, id);
-    const owner = c.owner ? P[c.owner].name : 'Starter';
-    const cls = ['card', c.bad ? 'bad' : '', opts.selected ? 'sel' : '', opts.played ? 'played' : '', opts.actedWith ? 'actedwith' : ''].join(' ');
-    const attrs = opts.played ? 'disabled' : `data-action="select" data-id="${esc(id)}" aria-pressed="${opts.selected ? 'true' : 'false'}"`;
-    return `<button class="${cls}" ${attrs}>
-      <span class="owner">${esc(owner)}${opts.actedWith ? ' · acted' : ''}</span>
-      <span class="cname">${c.bad ? '✗ ' : ''}${esc(c.name)}</span>
-      <span class="half act"><i>Action</i>${esc(c.actionText)}</span>
-      <span class="half res"><i>${c.bad ? 'Resource ✗' : 'Resource'}</i>${esc(c.resourceText)}</span>
-    </button>`;
-  }
-
-  // What acting with this card would give. Runs the real engine on a copy of
-  // the game with the deck hidden, so caps and band effects count, but the
-  // preview can't peek at what you'd draw.
-  function previewAct(id) {
-    const c = E.card(g, id);
-    const h = E.clone(g);
-    h.deck = []; h.discard = [];
-    try { E.act(h, id); } catch (e) { return ''; }
-    const bits = [`${h.pool.money} Money`, `${h.pool.inf} Influence`];
-    if (h.pressure !== g.pressure) bits.push(`Pressure ${g.pressure} → ${h.pressure}`);
-    if (c.action.prep) bits.push(h.prep > g.prep ? `+${h.prep - g.prep} Preparation${h.prep - g.prep > 1 ? 's' : ''}` : 'no Preparation (you hold the most you can)');
-    if (c.action.military) bits.push(h.stats.military > g.stats.military ? `+${h.stats.military - g.stats.military} Military` : 'no Military (already 10)');
-    const reached = E.BANDS.filter((b) => b.effect && h.bandsFired[b.key] && !g.bandsFired[b.key]).map((b) => b.name);
-    let extra = '';
-    if (c.action.draw) extra = `, plus the Resource of the ${c.action.draw} cards you draw`;
-    if (c.action.recruitTwice) extra = ', and you can recruit twice';
-    const band = reached.length ? ` You reach ${reached.join(' and ')}, and its effect fires.` : '';
-    return `Act with <b>${esc(c.name)}</b> and reveal the rest: ${bits.join(', ')}${extra}.${band} Then recruit.`;
-  }
-
-  function pressureAfterCover(rec) {
-    if (rec.pressureAfter == null) return '';
-    if (rec.pressureAfter === E.PRESSURE_MAX) {
-      return rec.pressure === E.PRESSURE_MAX ? 'Pressure stays at 20, so you must strike again on your next turn.' : 'Pressure jumps to 20, so you must strike again on your next turn.';
-    }
-    return `Pressure jumps to ${rec.pressureAfter} (${E.bandOf(rec.pressureAfter).name}) before the turn ends.`;
-  }
-
-  // ----------------------------------------------------------- actions
-
-  function run(fn, ...args) {
-    const turnBefore = g.turn;
-    ui.error = null;
-    try { E[fn](g, ...args); } catch (e) { ui.error = e.message; }
-    if (g.turn !== turnBefore || g.phase === 'gameover') {
-      const now = Date.now();
-      ui.turnTimes.push(Math.round((now - ui.turnStart) / 1000));
-      ui.turnStart = now;
-      ui.selected = null;
-      ui.feastPick = false;
-    }
-    ui.confirmSilence = null;
-    save();
-  }
-
-  // Every click re-renders the table, so the second click of a double-click
-  // would land on whatever control moved under the pointer. Ignore it.
-  let lockUntil = 0;
-
-  function onClick(ev) {
-    const el = ev.target.closest('[data-action]');
-    if (!el || el.disabled) return;
-    const a = el.dataset.action;
-    if (a !== 'copy') {
-      const now = performance.now();
-      if (ev.detail > 1 || now < lockUntil) return;
-      lockUntil = now + 300;
-    }
-    const who = el.dataset.who;
-    switch (a) {
-      case 'select':
-        if (g.phase !== 'start' || g.forcedStrike || g.pending) return;
-        ui.selected = ui.selected === el.dataset.id ? null : el.dataset.id;
-        break;
-      case 'act': run('act', ui.selected); ui.selected = null; ui.flash = null; break;
-      case 'act-empty': run('act', null); ui.flash = null; break;
-      case 'push': run('push'); ui.flash = null; break;
-      case 'lielow': run('lieLow'); ui.flash = { text: 'You lay low. Your hand was discarded and nothing in it counted.' }; break;
-      case 'recruit': run('recruit', who); ui.feastPick = false; break;
-      case 'feast': {
-        const splits = E.feastSplits(g);
-        if (g.recruitsLeft > 1 && splits.length > 1 && !el.dataset.money) { ui.feastPick = true; break; }
-        const split = el.dataset.money != null ? { money: +el.dataset.money, inf: +el.dataset.inf } : undefined;
-        run('feast', split); ui.feastPick = false; break;
-      }
-      case 'feast-cancel': ui.feastPick = false; break;
-      case 'end': run('endTurn'); ui.flash = null; break;
-      case 'silence-ask': ui.confirmSilence = who; break;
-      case 'silence-no': ui.confirmSilence = null; break;
-      case 'silence': run('silence', who); break;
-      case 'strike-open': ui.modal = { type: 'strike', stage: 'confirm' }; break;
-      case 'strike-roll': {
-        const before = g.tally.strikes.length;
-        ui.flash = null;
-        run('strike');
-        const rec = g.tally.strikes[before];
-        ui.modal = rec ? { type: 'strike', stage: 'result', rec, rolling: true } : null;
-        break;
-      }
-      case 'cover': run('chooseCover', who); ui.modal = { type: 'strike', stage: 'result', rec: g.tally.strikes[g.tally.strikes.length - 1] }; break;
-      case 'strike-cancel': ui.modal = null; break;
-      case 'modal-close': {
-        const m = ui.modal;
-        ui.modal = g.phase === 'gameover' ? { type: 'gameover' } : null;
-        if (!ui.modal && m && m.stage === 'result' && m.rec && m.rec.cover) {
-          ui.flash = { text: `You missed with a ${m.rec.roll}, and ${m.rec.cover} took the fall. ${pressureAfterCover(m.rec)}`, bad: true };
-        }
-        break;
-      }
-      case 'gameover-show': ui.modal = { type: 'gameover' }; break;
-      case 'gameover-hide': ui.modal = null; break;
-      case 'copy': copyLog(el); return;
-      case 'new': {
-        const empSel = document.getElementById('ng-emperor');
-        const seedIn = document.getElementById('ng-seed');
-        const opts = {};
-        if (empSel && empSel.value !== 'random') opts.emperor = empSel.value;
-        if (seedIn && seedIn.value.trim()) opts.seed = seedIn.value.trim();
-        startGame(opts); return;
-      }
-      case 'replay': startGame({ seed: g.seed, emperor: g.emperor }); return;
-      case 'again': startGame({}); return;
-    }
-    render();
-  }
-
-  function copyLog(el) {
-    const ta = document.getElementById('logentry');
-    const text = ta ? ta.value : '';
-    const done = () => { el.textContent = 'Copied'; setTimeout(() => { el.textContent = 'Copy'; }, 1600); };
-    const fallback = () => { if (ta) { ta.focus(); ta.select(); } el.textContent = 'Selected: copy it'; };
-    try {
-      if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(text).then(done, fallback);
-      else fallback();
-    } catch (e) { fallback(); }
-  }
-
-  // ------------------------------------------------------------ render
-
-  function render() {
-    const info = E.strikeInfo(g);
-    const active = document.activeElement;
-    const focusKey = active && active.dataset && active.dataset.action
-      ? { action: active.dataset.action, id: active.dataset.id, who: active.dataset.who } : null;
-    $app.innerHTML = `
-      ${headerHtml()}
-      <div class="layout">
-        <div class="col">
-          ${foeHtml(info)}
-          ${pressureHtml()}
-          ${turnHtml(info)}
-          ${marketHtml()}
-        </div>
-        <div class="col">
-          ${sheetHtml(info)}
-          ${crewHtml()}
-          ${deckHtml()}
-          ${logHtml()}
-          ${rulesHtml()}
-        </div>
-      </div>`;
-    $modal.innerHTML = modalHtml(info);
-    const die = $modal.querySelector('.die.rolling');
-    if (die && ui.modal) ui.modal.rolling = false;
-
-    // Keep keyboard focus: inside an open dialog, or back on the same control.
-    const open = !!$modal.firstElementChild;
-    $app.inert = open;
-    if (open) {
-      const btn = $modal.querySelector('.btn.primary') || $modal.querySelector('button');
-      if (btn) btn.focus({ preventScroll: true });
-    } else if (focusKey) {
-      let sel = `[data-action="${focusKey.action}"]`;
-      if (focusKey.id) sel += `[data-id="${focusKey.id}"]`;
-      if (focusKey.who) sel += `[data-who="${focusKey.who}"]`;
-      const el = $app.querySelector(sel);
-      if (el && !el.disabled) el.focus({ preventScroll: true });
-    }
-  }
-
-  function headerHtml() {
-    const empOpts = Object.keys(EM).map((k) => `<option value="${k}">${esc(EM[k].name)}</option>`).join('');
-    return `<header class="top">
-      <h1>Execute the Emperor</h1>
-      <span class="turn">Turn ${roman(g.turn)}</span>
-      <span class="muted num">rules ${E.RULES_VERSION} · seed ${esc(g.seed)}</span>
-      <span class="spacer"></span>
-      ${g.phase === 'gameover' ? '<button class="btn small" data-action="gameover-show">Result and log entry</button>' : ''}
-      <details>
-        <summary class="btn small">New game</summary>
-        <div class="newgame">
-          <label for="ng-emperor">Emperor
-            <select id="ng-emperor"><option value="random">Draw one at random</option>${empOpts}</select>
-          </label>
-          <label for="ng-seed">Seed (leave empty for a fresh shuffle)
-            <input id="ng-seed" type="text" inputmode="text" autocomplete="off" placeholder="e.g. ides-of-march">
-          </label>
-          <div class="actions" style="margin:0">
-            <button class="btn primary small" data-action="new">Start</button>
-            <button class="btn small" data-action="replay">Replay this seed</button>
-          </div>
-        </div>
-      </details>
-    </header>`;
-  }
-
-  function foeHtml(info) {
-    const emp = EM[g.emperor];
-    const tgtBits = [`${emp.target}`];
-    if (info.targetBonus) tgtBits.push(`+${info.targetBonus} whispers`);
-    if (info.insides.length) tgtBits.push(`−${info.insides.length} Inside (${info.insides.map((w) => P[w].name).join(', ')})`);
-    const fill = Math.min(100, Math.round((info.total / Math.max(1, info.target)) * 100));
-    const mods = [];
-    if (info.blades.length) mods.push(`Blades ${signed(info.bladeBonus)} (${info.blades.map((w) => P[w].name).join(', ')}${g.emperor === 'blind' ? ', first gives +2' : ''})`);
-    if (info.prep) mods.push(`Preparations ${signed(info.prep)}`);
-    if (info.rivals.length) mods.push(`<span class="bad-text">rivals −${info.rivals.length} (${info.rivals.map(([a, b]) => `${P[a].name}–${P[b].name}`).join(', ')})</span>`);
-    const can = E.canStrike(g);
-    const dieNeed = info.need <= 2 ? '2+' : info.need >= 7 ? '7+ (impossible)' : `${info.need}+`;
-    return `<section class="panel foe" aria-label="The Emperor">
-      <div class="emperor">
-        <p class="eyebrow">The Emperor</p>
-        <h2>${esc(emp.name)}</h2>
-        <p class="quirk">${esc(emp.quirk)}</p>
-        <p class="tgt">Strike with <b>${SN[info.stats[0]]} + ${SN[info.stats[1]]}</b>. Target <b class="num">${info.target}</b>${tgtBits.length > 1 ? ` <span class="muted">(${tgtBits.join(' ')})</span>` : ''}.</p>
-      </div>
-      <div class="strike">
-        <p class="eyebrow">If you strike now</p>
-        <p class="line num">${SN[info.stats[0]]} ${g.stats[info.stats[0]]} + ${SN[info.stats[1]]} ${g.stats[info.stats[1]]} = <b>${info.total}</b> of ${info.target} ${info.reaches ? '<span class="good-text">· enough to strike</span>' : `<span class="muted">· ${info.target - info.total} short</span>`}</p>
-        <div class="meter ${info.reaches ? 'ok' : ''}" role="img" aria-label="${info.total} of ${info.target}"><span style="width:${fill}%"></span></div>
-        <p class="line">Nerve roll: <b>${info.band.need}+</b> while ${info.band.name}. ${mods.length ? mods.join(' · ') : 'No modifiers yet.'}</p>
-        ${oddsHtml(info, dieNeed)}
-        <div class="actions" style="margin:0">
-          <button class="btn primary" data-action="strike-open" ${can ? '' : 'disabled'}>${g.forcedStrike ? 'Strike (you must)' : 'Strike'}</button>
-          ${!can && g.phase === 'start' && !g.forcedStrike && (g.pushed || g.acted) ? '<span class="muted">You can only strike at the start of a turn.</span>' : ''}
-        </div>
-      </div>
-    </section>`;
-  }
-
-  function oddsHtml(info, dieNeed) {
-    if (!info.reaches && g.forcedStrike) {
-      return `<div class="odds"><span class="pct num bad-text">0%</span><span>You're ${info.target - info.total} short of the target. Made to strike short, the plot is foiled: there's no roll.</span></div>`;
-    }
-    if (!info.reaches) {
-      return `<div class="odds"><span class="pct num muted">—</span><span>Reach the target first. At this Pressure the nerve roll would then be <b>${pct(info.chance)}</b> (the die needs ${dieNeed}).</span></div>`;
-    }
-    return `<div class="odds"><span class="pct num">${pct(info.chance)}</span><span>to hit: the die needs <b>${dieNeed}</b>, and a 1 always misses.${info.covers.length ? ` If you miss, ${info.covers.map((w) => P[w].name).join(' or ')} can take the fall.` : ' No Cover: a miss loses.'}</span></div>`;
-  }
-
-  function pressureHtml() {
-    const cells = [];
-    for (let i = 0; i <= 20; i++) cells.push(`<div class="cell ${E.bandOf(i).key} ${i === g.pressure ? 'now' : ''}">${i}</div>`);
-    const here = E.bandOf(g.pressure);
-    const items = E.BANDS.filter((b) => b.effect).map((b) => {
-      const fired = g.bandsFired[b.key];
-      return `<li class="${fired ? 'fired' : ''} ${here.key === b.key ? 'here' : ''}"><span class="box">${fired ? '✓' : ''}</span><span><b>${b.name} (${b.min}${b.max > b.min ? `–${b.max}` : ''}, nerve ${b.need}+).</b> ${esc(b.effect)}</span></li>`;
-    }).join('');
-    const jumpy = g.crew.filter((w) => P[w].jumpy).length;
-    const endGain = Math.min(1 + jumpy, E.PRESSURE_MAX - g.pressure);
-    return `<section class="panel" aria-label="Pressure">
-      <div class="panel-head"><h2>Pressure <span class="num">${g.pressure}</span> · ${here.name}</h2><span class="muted">${endGain ? `+${endGain} at the end of this turn${jumpy ? ` (${jumpy} Jumpy)` : ''}` : "It can't go higher than 20."}</span></div>
-      <div class="track">${cells.join('')}</div>
-      <div class="bandnames"><span>Calm 3+</span><span>Restless 4+</span><span>Uneasy 5+</span><span>Reckless 6+</span><span>7+</span></div>
-      <ul class="effects">${items}</ul>
-    </section>`;
-  }
-
-  function stepsHtml() {
-    const steps = ['Strike?', 'Push?', 'Act', 'Reveal', 'Recruit', 'End'];
-    let on = 0;
-    if (g.phase === 'start') on = g.forcedStrike ? 0 : g.pushed ? 2 : 0;
-    if (g.phase === 'recruit') on = 4;
-    if (g.phase === 'gameover') on = -1;
-    return `<ol class="steps">${steps.map((s, i) => `<li class="${i === on ? 'on' : ''} ${on > i ? 'done' : ''}">${i + 1}. ${s}</li>`).join('')}</ol>`;
-  }
-
-  function turnHtml(info) {
-    let body = '';
-    const err = ui.error ? `<p class="error" role="alert">${esc(ui.error)}</p>` : '';
-    const flash = ui.flash ? `<div class="flash ${ui.flash.bad ? 'bad' : ''}">${esc(ui.flash.text)}</div>` : '';
-
-    if (g.phase === 'gameover') {
-      const r = g.result;
-      body = `<p class="prompt">${r.win ? 'The Emperor is dead. You win.' : r.reason === 'short' ? 'Foiled: you were made to strike before you reached the target.' : 'Foiled on the nerve roll.'}</p>
-        <div class="actions"><button class="btn primary" data-action="gameover-show">Result and playtest-log entry</button><button class="btn" data-action="again">New game</button><button class="btn" data-action="replay">Replay this seed</button></div>`;
-    } else if (g.pending) {
-      body = '<p class="prompt">You missed. Choose which Cover takes the fall.</p>';
-    } else if (g.phase === 'start' && g.forcedStrike) {
-      body = `<p class="prompt"><b>Someone makes a move.</b> You must strike now${info.reaches ? '' : `, and you're ${info.target - info.total} short of the target, so the plot will be foiled`}.</p>
-        <div class="actions"><button class="btn primary" data-action="strike-open">Strike</button></div>
-        <div class="hand">${g.hand.map((id) => cardHtml(id, { played: true })).join('')}</div>`;
-    } else if (g.phase === 'start') {
-      const sel = ui.selected && g.hand.includes(ui.selected) ? ui.selected : null;
-      const prompt = g.pushed ? 'Choose one card to act with. The rest pay.' : 'Strike, Push, lie low, or choose one card to act with. The rest pay.';
-      const badCount = g.hand.filter((id) => E.card(g, id).bad).length;
-      body = `<p class="prompt">${prompt}</p>
-        <div class="actions">
-          ${g.hand.length ? `<button class="btn primary" data-action="act" ${sel ? '' : 'disabled'}>${sel ? `Act with ${esc(E.card(g, sel).name)}` : 'Pick a card to act with'}</button>` : '<button class="btn primary" data-action="act-empty">Your hand is empty: carry on</button>'}
-          <button class="btn" data-action="push" ${g.pushed ? 'disabled' : ''} title="+2 Pressure, draw 2 cards">Push: +2 Pressure, draw 2</button>
-          <button class="btn" data-action="lielow" ${g.pushed ? 'disabled' : ''} title="Discard your hand: no action, no Money or Influence, no Pressure from bad cards, no recruit">Lie low${badCount >= 2 ? ` (${badCount} ✗ in hand)` : ''}</button>
-        </div>
-        ${sel ? `<div class="preview">${previewAct(sel)}</div>` : ''}
-        <div class="hand">${g.hand.map((id) => cardHtml(id, { selected: id === sel })).join('')}</div>`;
-    } else if (g.phase === 'recruit') {
-      const any = g.market.some((w) => E.canAfford(g, w));
-      let feastUi = '';
-      if (!g.feastUsed && g.recruitsLeft > 0) {
-        if (ui.feastPick && E.canFeast(g)) {
-          feastUi = `<div class="confirm">Pay the Feast with: ${E.feastSplits(g).map((s) => `<button class="btn small" data-action="feast" data-money="${s.money}" data-inf="${s.inf}">${s.money} Money + ${s.inf} Influence</button>`).join('')}<button class="btn small" data-action="feast-cancel">Cancel</button></div>`;
-        } else {
-          feastUi = `<button class="btn" data-action="feast" ${E.canFeast(g) ? '' : 'disabled'} title="Once per game, instead of recruiting">Hold the Feast: pay 6, −3 Pressure</button>`;
-        }
-      }
-      body = `<div class="pool num"><span><b>${g.pool.money}</b> Money</span><span><b>${g.pool.inf}</b> Influence</span><span class="muted">${g.recruitsLeft} recruit${g.recruitsLeft === 1 ? '' : 's'} left · unspent is lost</span></div>
-        <p class="prompt">${g.recruitsLeft > 0 ? (any ? `Recruit from the market below${E.canFeast(g) ? ', or hold the Feast' : ''}.` : `You can't afford anyone in the market.${E.canFeast(g) ? ' You can still hold the Feast.' : ''}`) : 'Done recruiting.'} Then end your turn.</p>
-        <div class="actions"><button class="btn primary" data-action="end">End turn</button>${feastUi}</div>
-        <p class="eyebrow" style="margin-bottom:6px">Played this turn</p>
-        <div class="playedrow">${g.played.map((id) => cardHtml(id, { played: true, actedWith: id === g.actedWith })).join('') || '<span class="muted">Nothing.</span>'}</div>`;
-    }
-    return `<section class="panel" aria-label="Your turn">
-      <div class="panel-head"><h2>Your turn</h2><span class="muted num">Deck ${g.deck.length} · Discard ${g.discard.length}</span></div>
-      ${stepsHtml()}${flash}${err}${body}
-    </section>`;
-  }
-
-  function personHtml(who, mode) {
+  function traitsHtml(who, needs) {
     const p = P[who];
-    const brings = p.cards.map((d) => {
-      const c = C[d];
-      return `<li><b class="${c.bad ? 'badname' : ''}">${c.bad ? '✗ ' : ''}${esc(c.name)}</b>: ${esc(c.actionText)} / ${esc(c.resourceText)}</li>`;
-    }).join('');
-    let btn = '';
-    if (mode === 'market') {
-      const can = g.phase === 'recruit' && g.recruitsLeft > 0 && E.canAfford(g, who) && !g.pending;
-      btn = `<button class="btn small ${can ? 'primary' : ''}" data-action="recruit" data-who="${who}" ${can ? '' : 'disabled'}>Recruit</button>`;
+    const rivalIn = !!E.slotOf(g, p.rival);
+    const bits = p.tags.map((t) => tagHtml(t, needs && t === needs));
+    if (p.jumpy) bits.push(`<span class="tag jumpy" title="Jumpy: +${R.jumpyPressure} Pressure at the end of every turn while in the plan.">Jumpy</span>`);
+    bits.push(`<span class="rival${rivalIn ? ' on' : ''}" title="−${R.rivalPenalty} nerve on the night for each of them while both are in the plan.">Rival: ${esc(nm(p.rival))}${rivalIn ? ', in the plan' : ''}</span>`);
+    return `<div class="tags">${bits.join('')}</div>`;
+  }
+  // The stack: the cards tucked under someone, newest on top.
+  function fanHtml(who, needs) {
+    const st = (g.stacks[who] || []).slice().reverse();
+    if (!st.length) return '';
+    const tucks = ui.anim ? ui.anim.tucks : [];
+    return `<ol class="fan" aria-label="Cards under ${esc(nm(who))}, newest first">${st.map((id, i) => {
+      const c = E.cardDef(id);
+      const slide = i === 0 && tucks.includes(`${who}:${id}`);
+      return `<li class="${c.bad ? 'bad' : ''}${slide ? ' slide' : ''}" style="--i:${i}"><span class="tn">${c.bad ? badX : ''}${esc(c.name)}${i === 0 && st.length > 1 ? '<span class="topmark">top</span>' : ''}</span>${c.mark ? tagHtml(c.mark, needs && c.mark === needs) : ''}</li>`;
+    }).join('')}</ol>`;
+  }
+
+  function cardHtml(id, o) {
+    o = o || {};
+    const c = E.cardDef(id);
+    const cls = ['card', c.bad ? 'bad' : '', o.sel ? 'sel' : '', o.small ? 'small' : '', o.acted ? 'acted' : ''].filter(Boolean).join(' ');
+    const inner = `<span class="c-top"><span class="c-owner">${esc(c.owner ? nm(c.owner) : 'Starter')}${o.acted ? ' · acted' : ''}</span>${c.mark ? tagHtml(c.mark) : ''}</span>
+      <span class="c-name">${c.bad ? badX : ''}${esc(c.name)}</span>
+      <span class="c-half c-act"><span class="c-lbl">Action</span>${esc(c.actionText)}</span>
+      <span class="c-half c-res"><span class="c-lbl">Resource</span>${esc(c.resourceText)}</span>`;
+    if (o.pick) return `<button type="button" class="${cls}" data-action="pick" data-card="${esc(id)}" aria-pressed="${o.sel ? 'true' : 'false'}">${inner}</button>`;
+    return `<div class="${cls}">${inner}</div>`;
+  }
+  function miniHtml(key) {
+    const c = E.CARDS[key];
+    return `<div class="mini${c.bad ? ' bad' : ''}"><span class="m-name">${c.bad ? badX : ''}${esc(c.name)}</span><span class="m-mark">${c.mark ? tagHtml(c.mark) : ''}</span>
+      <span class="m-half"><span class="m-lbl">Action</span>${esc(c.actionText)}</span><span class="m-half res"><span class="m-lbl">Resource</span>${esc(c.resourceText)}</span></div>`;
+  }
+
+  // Nerve tonight: six pips, what it holds on, and the sum.
+  function pipsHtml(v) {
+    const known = v.total != null;
+    const lo = faces(known ? v.chance : v.chanceIfMisfit);
+    const hi = known ? lo : faces(v.chanceIfFit);
+    let pips = '';
+    for (let i = 1; i <= R.dieSides; i++) pips += `<span class="pip${i <= lo ? ' on' : i <= hi ? ' maybe' : ''}">${i}</span>`;
+    const who = v.who;
+    const text = known ? `Holds ${holdsOn(lo)}`
+      : hi === lo ? `Holds ${holdsOn(lo)}, fit or not`
+      : `Holds ${holdsOn(hi)} if ${she(who)} fits, ${holdsOn(lo)} if not`;
+    return `<div class="pipbox"><div class="pips" role="img" aria-label="${esc(text)}, on a die of ${R.dieSides}">${pips}</div><p class="holds">${esc(text)}</p></div>`;
+  }
+  function fitHtml(v, slot) {
+    if (v.fit === true) return `<p class="fit yes">Fits: shows ${esc(E.TAGS[v.needs].name)}.</p>`;
+    if (v.fit === false) return `<p class="fit no">Does not fit: no ${esc(E.TAGS[v.needs].name)}.</p>`;
+    const n = E.INTEL_BY_SLOT[slot].length;
+    return `<p class="fit unk">Fit not known yet: fits ${Math.round(v.fitChance * n)} of the ${n} it could be.</p>`;
+  }
+  function tallyHtml(v) {
+    const who = v.who;
+    const row = (n, text, zero) => `<span class="n${zero ? ' zero' : ''}">${n}</span><span class="${zero ? 'zero muted' : ''}">${text}</span>`;
+    const rows = [row(v.cards, count(v.cards, 'card').replace(/^\d+ /, '') + ` under ${her(who)}`)];
+    rows.push(v.rehearsalBonus ? row(`+${v.rehearsalBonus}`, count(v.rehearsals, 'rehearsal')) : row('+0', 'no rehearsals yet', true));
+    if (v.fit === true) rows.push(row('−0', `${she(who)} fits`, true));
+    else if (v.fit === false) rows.push(row(`−${v.misfit}`, 'does not fit'));
+    else rows.push(row(`−${v.misfitPenalty}?`, `if ${she(who)} does not fit`));
+    if (v.rival) rows.push(row(`−${v.rival}`, `rival ${esc(nm(v.rivalWho))} is in the plan`));
+    else rows.push(row('−0', `rival ${esc(nm(P[who].rival))} is not in the plan`, true));
+    const total = v.total != null ? minus(v.total) : `${minus(v.totalIfMisfit)} or ${minus(v.totalIfFit)}`;
+    rows.push(`<span class="n tot">${total}</span><span class="tot">nerve tonight</span>`);
+    return `<div class="tally">${rows.join('')}</div>`;
+  }
+
+  // ------------------------------------------------------------ the plan
+
+  function intelHtml(s, who) {
+    const it = g.intel[s];
+    if (it.up) {
+      const d = E.INTEL[it.card];
+      return `<div class="intel up"><div class="intel-top"><span class="intel-name">${esc(d.name)}</span><span class="needs">needs ${tagHtml(d.needs, true)}</span></div>
+        ${d.quirk ? `<span class="quirk">${esc(d.quirk)}</span>` : ''}<p class="intel-line">${esc(d.line)}</p></div>`;
     }
-    return `<article class="person">
-      <header><h3>${esc(p.name)}</h3><span class="title">${esc(p.title)}</span></header>
-      <div class="tags"><span class="tag cost">${costText(p.cost)}</span><span class="tag">${bonusText(p.bonus)}</span>${roleTags(who)}</div>
-      <ul class="brings">${brings}</ul>
-      ${btn}
-    </article>`;
+    const mine = who ? E.tags(g, who) : null;
+    const could = E.INTEL_BY_SLOT[s].map((id) => {
+      const d = E.INTEL[id];
+      const f = mine ? (mine.includes(d.needs) ? `<span class="f yes">${esc(nm(who))} fits</span>` : `<span class="f no">${esc(nm(who))} does not fit</span>`) : '';
+      return `<li><span>${esc(d.name)}</span>${tagHtml(d.needs)}${f}</li>`;
+    }).join('');
+    return `<div class="intel down"><div class="intel-back"><span class="intel-name">Face down</span>
+      <p class="muted" style="font-size:15px">You do not know this yet. It is one of:</p><ul class="could">${could}</ul>
+      <div>${moveBtn(`Ask around: ${R.askCost} Influence`, { type: 'ask', slot: s }, { small: true })}</div></div></div>`;
   }
 
-  function marketHtml() {
-    const ambitious = g.bandsFired.restless ? 'The Ambitious have joined the market deck.' : 'The Ambitious join the market deck at Pressure 5.';
-    return `<section class="panel" aria-label="Market">
-      <div class="panel-head"><h2>Market</h2><span class="muted">${g.marketDeck.length} in the market deck · ${ambitious}</span></div>
-      <div class="market">${g.market.map((w) => personHtml(w, 'market')).join('') || '<p class="muted">The market is empty.</p>'}</div>
-    </section>`;
-  }
-
-  function crewHtml() {
-    const canSil = E.canSilence(g);
-    const items = g.crew.map((who) => {
-      const p = P[who];
-      let ctl = '';
-      if (ui.confirmSilence === who) {
-        ctl = `<div class="confirm">Silence ${esc(p.name)}? You lose ${bonusText(p.bonus)} and their 2 cards, and take +3 Pressure. Once per game.
-          <button class="btn small danger" data-action="silence" data-who="${who}">Silence</button><button class="btn small" data-action="silence-no">Keep</button></div>`;
-      } else if (canSil) {
-        ctl = `<button class="btn small" data-action="silence-ask" data-who="${who}">Silence…</button>`;
+  // Bolt warnings for someone in the plan, from the engine's forecast.
+  function warnHtml(who, s, F) {
+    const out = [];
+    const n = g.stacks[who].length;
+    const nx = F.next;
+    const oc = F.endOfTurn.outcome;
+    const bolt = oc ? oc.bolts.find((x) => x.who === who) : null;
+    const dr = F.endOfTurn.drain.find((d) => d.who === who);
+    const unsec = g.secured[s] ? ` ${SN[s]} would no longer be secured.` : '';
+    if (bolt) {
+      // The engine has played the end of this turn forward, and this person bolts.
+      const reached = oc.bands.filter((k) => k !== 'breaking').map((k) => E.BANDS.find((x) => x.key === k).name);
+      if (reached.length) out.push(`The end of this turn reaches ${list(reached)}.`);
+      if (dr) out.push(`No card has been tucked under ${nm(who)} this turn.`);
+      out.push(`${nm(who)} loses ${hers(who)} last ${n === 1 ? 'card' : `${n} cards`} and bolts${bolt.cost ? `, for +${bolt.cost} Pressure` : ''}${F.endOfTurn.items.some((it) => it.canSoak) ? ', unless someone takes the heat' : ''}.${unsec}`);
+    } else {
+      if (dr) {
+        out.push(dr.wouldBolt
+          ? `No card has been tucked under ${nm(who)} this turn. At the end of the turn ${she(who)} loses ${hers(who)} last card and bolts.${unsec}`
+          : `No card has been tucked under ${nm(who)} this turn. ${cap(she(who))} loses a card at the end of the turn.`);
       }
-      return `<li><div class="who"><b>${esc(p.name)}</b><span class="muted">${bonusText(p.bonus)}</span></div><div class="tags">${roleTags(who)}</div>${ctl}</li>`;
-    }).join('');
-    const gone = g.silenced.length ? `<p class="muted" style="margin:8px 0 0">Silenced: ${g.silenced.map((w) => P[w].name).join(', ')}.</p>` : '';
-    return `<section class="panel" aria-label="Your crew">
-      <h2>Your crew <span class="muted num">(${g.crew.length})</span></h2>
-      ${items ? `<ul class="crew">${items}</ul>` : '<p class="muted" style="margin:0">Nobody yet. Recruit from the market.</p>'}${gone}
-    </section>`;
-  }
-
-  function sheetHtml(info) {
-    const statRow = (s) => {
-      const key = info.stats.includes(s);
-      const pips = Array.from({ length: 10 }, (_, i) => `<span class="pip ${i < g.stats[s] ? 'on' : ''}"></span>`).join('');
-      return `<div class="stat ${key ? 'key' : ''}"><span class="label">${SN[s]}</span><span class="pips">${pips}</span><span class="num">${g.stats[s]}</span></div>`;
-    };
-    const mp = E.maxPrep(g);
-    const prepPips = Array.from({ length: mp }, (_, i) => `<span class="pip ${i < g.prep ? 'on' : ''}"></span>`).join('');
-    return `<section class="panel" aria-label="Your sheet">
-      <h2>Your sheet</h2>
-      <div class="stats">
-        ${['charm', 'military', 'political'].map(statRow).join('')}
-        <div class="stat"><span class="label">Prepared</span><span class="pips ${mp === 5 ? 'five' : 'three'}">${prepPips}</span><span class="num">${g.prep}</span></div>
-      </div>
-      <div class="onceuse"><span>${g.feastUsed ? '☑' : '☐'} Feast (once)</span><span>${g.silenceUsed ? '☑' : '☐'} Silence (once)</span></div>
-    </section>`;
-  }
-
-  function zoneList(ids) {
-    const counts = {};
-    for (const id of ids) { const c = E.card(g, id); const k = (c.bad ? '✗ ' : '') + c.name; counts[k] = (counts[k] || 0) + 1; }
-    const rows = Object.keys(counts).sort().map((k) => `<li>${esc(k)}${counts[k] > 1 ? ` ×${counts[k]}` : ''}</li>`).join('');
-    return rows ? `<ul class="zonelist">${rows}</ul>` : '<p class="muted" style="margin:4px 0 0">Empty.</p>';
-  }
-
-  function deckHtml() {
-    return `<section class="panel" aria-label="Deck and discard">
-      <h2>Cards</h2>
-      <details class="zone"><summary>Deck: <span class="num">${g.deck.length}</span> (what's left, not in order)</summary>${zoneList(g.deck)}</details>
-      <details class="zone"><summary>Discard: <span class="num">${g.discard.length}</span></summary>${zoneList(g.discard)}</details>
-    </section>`;
-  }
-
-  function logHtml() {
-    const items = g.log.slice().reverse().map((l) => `<li class="${l.kind}">${esc(l.text)}</li>`).join('');
-    return `<section class="panel" aria-label="What happened">
-      <h2>What happened</h2>
-      <ul class="log">${items}</ul>
-    </section>`;
-  }
-
-  function rulesHtml() {
-    return `<section class="panel rules" aria-label="Rules">
-      <details><summary><b>Rules cheat sheet (v0.3)</b></summary>
-        <p><b>A turn.</b></p>
-        <ol>
-          <li><b>Strike?</b> At the start of your turn, instead of everything else, if your two stats reach the target.</li>
-          <li><b>Push?</b> Once a turn: +2 Pressure, draw 2.</li>
-          <li><b>Act</b> with one card: do its Action.</li>
-          <li><b>Reveal</b> the rest: each gives its Resource. ✗ cards cost you.</li>
-          <li><b>Recruit one</b> from the market, or hold the Feast (once a game: pay 6, −3 Pressure).</li>
-          <li><b>End:</b> discard everything, Pressure +1 (+1 per Jumpy), refill the market, draw 5.</li>
-        </ol>
-        <p><b>Lie low</b> instead of 2–5: discard your hand, nothing in it counts.</p>
-        <p><b>Silence</b> once a game: remove someone and their cards, lose their bonus, +3 Pressure.</p>
-        <p><b>The strike.</b> Target: the Emperor's number, −1 per Inside, +1 after Uneasy. Nerve: d6, +1 per Blade, +1 per Preparation, −1 per rival pair; need your band's number. A 1 always misses. Miss with a Cover: they're silenced (free), you lose your Preparations, Pressure jumps to the bottom of the next band (at 20 it stays, and you strike again next turn), and you can strike again later. Miss without one: foiled.</p>
-        <div class="tablewrap"><table><thead><tr><th>Die needs</th><th>2 or less</th><th>3</th><th>4</th><th>5</th><th>6</th><th>7+</th></tr></thead>
-          <tbody><tr><td>Chance</td><td>83%</td><td>67%</td><td>50%</td><td>33%</td><td>17%</td><td>0%</td></tr></tbody></table></div>
-        <p class="muted">Readings this build makes where the rules are open: jumping past a band fires its effect; the strike replaces your turn, and the turn then ends as usual (Pressure +1); a Cover taking the fall doesn't use up your silence; with Dinner Invitation, the Feast takes one of your two recruits; you can silence before a voluntary strike but not before a forced one; reaching 20 forces a strike at the start of your next turn, even if you reach it partway through a turn; lie low is only possible before you Push; stats stop at 10.</p>
-      </details>
-    </section>`;
-  }
-
-  // ------------------------------------------------------------- modals
-
-  function modalHtml(info) {
-    if (!ui.modal && !g.pending) return '';
-    if (g.pending) {
-      const rec = g.tally.strikes[g.tally.strikes.length - 1];
-      return `<div class="scrim" role="dialog" aria-modal="true" aria-labelledby="mtitle"><div class="modal">
-        <h2 id="mtitle">You missed</h2>
-        <div class="die">${rec ? rec.roll : '?'}</div>
-        <p>Choose which Cover takes the fall. They're silenced, you lose all your Preparations, and ${coverPressureText()}</p>
-        <div class="actions">${g.pending.options.map((w) => `<button class="btn primary" data-action="cover" data-who="${w}">${esc(P[w].name)} (${bonusText(P[w].bonus)}${P[w].jumpy ? ', Jumpy' : ''})</button>`).join('')}</div>
-      </div></div>`;
+      if (nx && !nx.fired && nx.wouldBolt.includes(who)) {
+        const cost = E.boltCost({ opts: g.opts, pressure: nx.at });
+        out.push(`${nx.name} is ${nx.away} away. It takes ${count(nx.lose, 'card')} from everyone in the plan, and ${nm(who)} has only ${n}. ${cap(she(who))} would bolt${cost ? `, for +${cost} Pressure` : ''}.${unsec}`);
+      }
     }
-    const m = ui.modal;
-    if (m.type === 'strike' && m.stage === 'confirm') {
-      const dieNeed = info.need <= 2 ? '2 or more' : info.need >= 7 ? 'a 7 (impossible)' : `${info.need} or more`;
-      return `<div class="scrim" role="dialog" aria-modal="true" aria-labelledby="mtitle"><div class="modal">
-        <h2 id="mtitle">${g.forcedStrike ? 'You must strike' : 'Strike now?'}</h2>
-        <ul class="sum">
-          <li>${SN[info.stats[0]]} + ${SN[info.stats[1]]}: <b>${info.total}</b> against a target of <b>${info.target}</b>${info.reaches ? ' <span class="good-text">✓</span>' : ' <span class="bad-text">✗ short: the plot is foiled</span>'}</li>
-          ${info.reaches ? `<li>Nerve: you need <b>${info.band.need}+</b> while ${info.band.name}.</li>
-          <li>Blades ${signed(info.bladeBonus)}, Preparations ${signed(info.prep)}, rivals ${signed(-info.rivals.length)}: <b>${signed(info.mod)}</b>.</li>
-          <li>The die needs <b>${dieNeed}</b>, and a 1 always misses: <b>${pct(info.chance)}</b>.</li>
-          <li>${info.covers.length ? `If you miss, ${info.covers.map((w) => P[w].name).join(' or ')} can take the fall.` : '<span class="bad-text">No Cover: if you miss, the plot is foiled.</span>'}</li>` : ''}
-        </ul>
-        <div class="actions">
-          <button class="btn primary" data-action="strike-roll">${info.reaches ? 'Roll the die' : 'Strike anyway'}</button>
-          ${g.forcedStrike ? '' : '<button class="btn" data-action="strike-cancel">Not yet</button>'}
-        </div>
-      </div></div>`;
+    if (!out.length) return '';
+    return `<p class="warn">${esc(out.join(' '))}</p>`;
+  }
+
+  function confirmHtml() {
+    const c = ui.confirm;
+    if (!c) return '';
+    if (c.kind === 'slot') {
+      const old = g.plan[c.slot];
+      const r = sim({ type: 'slot', who: c.who, slot: c.slot });
+      const bits = old ? [`${nm(old)} is pushed out of ${SN[c.slot]} and bolts. ${cap(hers(old))} cards go to your discard pile.`] : [];
+      if (r.ok) bits.push(...chainBits(r.log.filter((e) => e.kind !== 'bolt' || e.who !== old)));
+      if (old && g.secured[c.slot]) bits.push(`${SN[c.slot]} will no longer be secured.`);
+      return `<div class="confirm" role="group" aria-label="Are you sure?"><p>${story(bits.join(' '))}</p><div class="row">
+        ${moveBtn(`Put ${esc(nm(c.who))} in ${SN[c.slot]}`, { type: 'slot', who: c.who, slot: c.slot }, { small: true, danger: true })}
+        ${button(`Keep ${esc(old ? nm(old) : 'things as they are')}`, { action: 'cancel' }, { small: true })}</div></div>`;
     }
-    if (m.type === 'strike' && m.stage === 'result') {
-      const rec = m.rec;
-      let verdict, cls, text;
-      if (rec.short) { verdict = 'Foiled'; cls = 'lose'; text = `You struck with ${rec.total} against a target of ${rec.target}.`; }
-      else if (rec.hit) { verdict = 'The Emperor is dead'; cls = 'win'; text = `You rolled ${rec.roll}${rec.need <= 1 ? '' : `, needing ${Math.max(2, rec.need)}+`}.`; }
-      else if (rec.cover) { verdict = 'Missed'; cls = 'lose'; text = `You rolled ${rec.roll}${rec.roll === 1 ? ' (a 1 always misses)' : `, needing ${rec.need}+`}. ${rec.cover} takes the fall and is silenced. You lose your Preparations. ${pressureAfterCover(rec)}`; }
-      else { verdict = 'Foiled'; cls = 'lose'; text = `You rolled ${rec.roll}${rec.roll === 1 ? ' (a 1 always misses)' : `, needing ${rec.need}+`}, and nobody was there to take the fall.`; }
-      return `<div class="scrim" role="dialog" aria-modal="true" aria-labelledby="mtitle"><div class="modal">
-        ${rec.short ? '' : `<div class="die ${m.rolling ? 'rolling' : ''}">${rec.roll}</div>`}
-        <p class="verdict ${cls}" id="mtitle">${verdict}</p>
-        <p style="margin:0;text-align:center">${esc(text)}</p>
-        <div class="actions" style="justify-content:center"><button class="btn primary" data-action="modal-close">${g.phase === 'gameover' ? 'See the result' : 'Carry on'}</button></div>
-      </div></div>`;
-    }
-    if (m.type === 'gameover') {
-      const r = g.result;
-      return `<div class="scrim" role="dialog" aria-modal="true" aria-labelledby="mtitle"><div class="modal">
-        <p class="verdict ${r.win ? 'win' : 'lose'}" id="mtitle">${r.win ? 'The Emperor is dead' : 'The plot is foiled'}</p>
-        <p style="margin:0">${summaryText()}</p>
-        <p class="eyebrow">Playtest-log entry (paste into docs/prototype/playtest-log.md)</p>
-        <textarea id="logentry" class="logentry" aria-label="Playtest-log entry">${esc(logEntry())}</textarea>
-        <div class="actions">
-          <button class="btn primary" data-action="copy">Copy</button>
-          <button class="btn" data-action="again">New game</button>
-          <button class="btn" data-action="replay">Replay this seed</button>
-          <button class="btn" data-action="gameover-hide">Look at the table</button>
-        </div>
-      </div></div>`;
+    if (c.kind === 'silence') {
+      const r = sim({ type: 'silence', who: c.who });
+      const bits = r.ok ? r.log.filter((e) => e.kind === 'silence').map((e) => e.text).concat(chainBits(r.log)) : [r.why];
+      return `<div class="confirm picker" role="group" aria-label="Are you sure?"><p>If you do this: ${story(bits.join(' '))} You can do it once a game.</p><div class="row">
+        ${moveBtn(`Silence ${esc(nm(c.who))}`, { type: 'silence', who: c.who }, { small: true, danger: true })}
+        ${button(`Keep ${esc(her(c.who))}`, { action: 'cancel' }, { small: true })}</div></div>`;
     }
     return '';
   }
 
-  function coverPressureText() {
-    if (g.pressure === E.PRESSURE_MAX) return 'Pressure stays at 20, so you must strike again on your next turn.';
-    const next = E.BANDS[E.BANDS.indexOf(E.bandOf(g.pressure)) + 1];
-    return `Pressure jumps to ${next.min} (${next.name})${next.min === E.PRESSURE_MAX ? ', so you must strike again on your next turn' : ''}.`;
+  function slotHtml(s, F) {
+    const v = E.nerve(g, s);
+    const who = v.who;
+    const secured = !!g.secured[s];
+    let body;
+    if (!who) {
+      const can = all('slot', (m) => m.slot === s);
+      const btns = can.map((m) => {
+        const fits = g.intel[s].up ? (E.tags(g, m.who).includes(E.INTEL[g.intel[s].card].needs) ? 'fits' : 'does not fit') : 'fit not known';
+        return moveBtn(`Put ${esc(nm(m.who))} here<span class="sub">${fits}</span>`, m, { small: true });
+      }).join('');
+      body = `<div class="empty"><p>Nobody yet. ${btns ? '' : `Someone in your crew with at least ${count(R.slotNeedsCards, 'card')} under them can go here.`}</p>${btns ? `<div class="row">${btns}</div>` : ''}</div>`;
+    } else {
+      const commit = g.phase === 'play' && ui.sel && g.hand.includes(ui.sel) && LEGAL.has(mkey({ type: 'commit', card: ui.sel, who }))
+        ? `<div>${moveBtn(`Tuck ${esc(E.cardDef(ui.sel).name)} under ${esc(nm(who))}`, { type: 'commit', card: ui.sel, who }, { small: true })}</div>` : '';
+      const right = secured
+        ? `<div class="nerve"><p class="holds">${esc(nm(who))} held. ${SN[s]} stays secured for as long as ${she(who)} stays, and is not rolled again.</p></div>`
+        : `<div class="nerve">${pipsHtml(v)}${tallyHtml(v)}</div>`;
+      body = `<div class="slot-body"><div class="who">${traitsHtml(who, v.needs)}<div class="stackbox">${plateHtml(who)}${fanHtml(who, v.needs)}</div>${fitHtml(v, s)}</div>${right}</div>${commit}${warnHtml(who, s, F)}`;
+    }
+    return `<section class="slot${secured ? ' secured' : ''}" aria-label="${SN[s]}">
+      <header class="slot-head"><h3>${SN[s]}</h3><span class="slot-help">${esc(E.SLOT_HELP[s])}</span>${secured ? `<span class="sealbox">${sealHtml()}Secured</span>` : ''}</header>
+      ${intelHtml(s, who)}${body}</section>`;
   }
 
-  function summaryText() {
-    const r = g.result;
-    const t = r.turn;
-    return `${r.win ? 'You won' : 'You lost'} on turn ${t} against ${esc(EM[g.emperor].name)}, with ${g.crew.length} in your crew and Pressure at ${g.pressure}.`;
+  function tonightHtml(O) {
+    const reh = g.rehearsals;
+    const each = E.rehearsalBonus(g);
+    let boxes = '';
+    for (let i = 0; i < Math.max(5, reh); i++) boxes += `<span class="box${i < reh ? ' on' : ''}"></span>`;
+    const rehText = !each ? 'Rehearsals add nothing in this game.'
+      : reh ? `${count(reh, 'rehearsal')}: +${reh * each} to every roll.`
+      : `No rehearsals yet. Each night called off adds +${each} to every later roll.`;
+    const rehHtml = `<div class="reh"><div class="boxes" role="img" aria-label="${count(reh, 'rehearsal')} marked">${boxes}</div><span>${esc(rehText)}</span></div>`;
+    if (!O.canTry) {
+      const empty = SL.filter((s) => !g.plan[s]).map((s) => SN[s]);
+      return `<div class="tonight"><div class="chance"><span class="lbl"><b>The night</b> can be tried once all three slots are filled. ${esc(list(empty))} ${empty.length === 1 ? 'is' : 'are'} empty.</span></div><div class="detail"></div>${rehHtml}</div>`;
+    }
+    const big = O.known ? pct(O.tonight) : (pct(O.worst) === pct(O.best) ? pct(O.best) : `${pct(O.worst)} to ${pct(O.best)}`);
+    const per = O.slots.map((r) => `${SN[r.slot]} <b>${r.chance != null ? inSix(r.chance) : faces(r.chanceIfMisfit) === faces(r.chanceIfFit) ? inSix(r.chanceIfFit) : `${faces(r.chanceIfMisfit)} or ${inSix(r.chanceIfFit)}`}</b>`);
+    const done = SL.filter((s) => g.secured[s]).map((s) => `${SN[s]} is secured`);
+    let detail = O.night === 'weakest' ? `One roll, against the weakest nerve in the plan. ${per.join(', ')}.` : `${per.join(' × ')}.`;
+    if (done.length) detail += ` ${list(done)}.`;
+    if (O.known && oneIn(O.tonight)) detail += ` That is ${oneIn(O.tonight)}.`;
+    if (!O.known) {
+      detail += pct(O.worst) === pct(O.best) ? ' The Intel still face down hardly changes it.'
+        : ` It depends on the Intel still face down: ${pct(O.worst)} if it falls badly, ${pct(O.best)} if it falls well.`;
+    }
+    if (O.second) {
+      const sec = O.known || pct(O.second.worst) === pct(O.second.best) ? pct(O.second.tonight) : `${pct(O.second.worst)} to ${pct(O.second.best)}`;
+      detail += O.second.how === 'stepIn'
+        ? ` If you step in at the first crack: <b>${sec}</b>, and you are caught if that fails.`
+        : ` With one more try at the first crack: <b>${sec}</b>.`;
+    }
+    return `<div class="tonight"><div class="chance"><span class="big num">${big}</span><span class="lbl">that tonight finishes it</span></div>
+      <div class="detail">${detail}</div>${rehHtml}
+      ${moveBtn('Try tonight', { type: 'tonight' }, { primary: true })}</div>`;
   }
+
+  // ------------------------------------------------------------ the turn
+
+  function hintText() {
+    if (g.phase === 'over') return 'The game is over.';
+    if (g.phase === 'play') {
+      const inPlan = planPeople();
+      if (g.t.acted || g.t.started) {
+        return inPlan.length ? 'Commit cards to people in the plan if you wish: pick a card, then say who. Then reveal the rest.' : 'Now reveal the rest of your hand. Each card gives its Resource.';
+      }
+      const bare = g.crew.find((w) => !E.slotOf(g, w) && !g.stacks[w].length && g.hand.some((id) => E.cardDef(id).owner === w));
+      if (bare) return `Pick one card to act with. Act with one of ${nm(bare)}'s cards and it stays with ${her(bare)}: ${she(bare)} needs a card before ${she(bare)} can go into the plan.`;
+      if (!g.crew.length) return 'Pick one card to act with, then reveal the rest. Money and Influence buy your first recruit.';
+      if (inPlan.length) return 'Pick a card. Act with one, commit others to people in the plan to build their nerve, then reveal the rest.';
+      return 'Pick one card to act with, then reveal the rest.';
+    }
+    if (SL.every((s) => g.plan[s])) return 'The plan is full. Try the night, or spend to steady it first. Then end the turn.';
+    const sl = all('slot');
+    if (sl.length) return `${nm(sl[0].who)} has a card under ${her(sl[0].who)} and can go into the plan. Then end the turn.`;
+    const rec = all('recruit');
+    if (rec.length) return `You can pay for ${list(rec.map((m) => nm(m.who)), 'or')}. Recruit, then end the turn.`;
+    return 'Spend what you can, then end the turn. What you do not spend is lost.';
+  }
+
+  function stepsHtml() {
+    const steps = ['Act', 'Commit', 'Reveal', 'Spend', 'Tonight?', 'End'];
+    let on = -1;
+    if (g.phase === 'play') on = g.t.acted || g.t.started ? 1 : 0;
+    if (g.phase === 'spend') on = 3;
+    return `<ol class="steps" aria-label="The steps of a turn">${steps.map((s, i) => `<li class="${i === on ? 'on' : i < on ? 'done' : ''}"${i === on ? ' aria-current="step"' : ''}>${i + 1}. ${s}</li>`).join('')}</ol>`;
+  }
+
+  function actBits(move) {
+    const r = sim(move);
+    if (!r.ok) return [esc(r.why)];
+    const c = E.cardDef(move.card);
+    const bits = [];
+    const tk = r.log.find((e) => e.kind === 'tuck' && e.how === 'act');
+    if (tk) bits.push(`<b>This will stay with ${esc(nm(tk.who))}</b>: it is tucked under ${her(tk.who)}, and ${she(tk.who)} will have ${count(tk.cards, 'card')}.`);
+    else if (c.owner && g.crew.includes(c.owner) && E.slotOf(g, c.owner)) bits.push(`${esc(nm(c.owner))} is in the plan, so this card will not stay with ${her(c.owner)}. To build ${hers(c.owner)} nerve, commit it instead.`);
+    for (const e of r.log) if (e.kind === 'effect') bits.push(esc(e.text));
+    bits.push(...chainBits(r.log).map(esc));
+    const a = r.h.await;
+    if (a && a.type === 'heat') bits.push(`+${a.amount} Pressure, unless ${esc(list(a.who.map(nm), 'or'))} takes the heat.`);
+    return bits;
+  }
+
+  function trayHtml() {
+    const id = ui.sel;
+    if (!id) return '';
+    const c = E.cardDef(id);
+    if (g.phase === 'play' && g.hand.includes(id)) {
+      const acts = all('act', (m) => m.card === id);
+      let act;
+      if (acts.length) {
+        const btns = acts.map((m) => moveBtn(m.flip ? `Act: turn up ${SN[m.flip]}` : `Act with ${esc(c.name)}`, m, { primary: true })).join('');
+        act = `<div class="tray-part"><p><b>Act with it:</b> ${esc(c.actionText)}. ${actBits(acts[0]).join(' ')}</p><div class="row">${btns}</div></div>`;
+      } else {
+        act = `<div class="tray-part"><div class="row">${moveBtn(`Act with ${esc(c.name)}`, { type: 'act', card: id }, { primary: true })}</div></div>`;
+      }
+      const inPlan = planPeople();
+      let commit;
+      if (inPlan.length) {
+        const btns = inPlan.map((who) => moveBtn(`Under ${esc(nm(who))}<span class="sub">${SN[E.slotOf(g, who)]}</span>`, { type: 'commit', card: id, who }, { small: true })).join('');
+        commit = `<div class="tray-part"><p><b>Or commit it:</b> tuck it under someone in the plan. It gives nothing else this turn.</p><div class="row">${btns}</div></div>`;
+      } else {
+        commit = '<div class="tray-part"><p class="muted">Nobody is in the plan yet, so there is nobody to commit it to.</p></div>';
+      }
+      const early = all('earlyTuck', (m) => m.card === id);
+      const earlyHtml = early.length ? `<div class="tray-part"><p><b>Or tuck it early:</b> under someone not yet in the plan, on the strength of one of their own cards.</p><div class="row">${early.map((m) => moveBtn(`Under ${esc(nm(m.who))}`, m, { small: true })).join('')}</div></div>` : '';
+      return `<div class="tray" aria-live="polite"><h3>${c.bad ? badX : ''}${esc(c.name)}</h3>${act}${commit}${earlyHtml}</div>`;
+    }
+    if (g.phase === 'spend' && g.play.includes(id) && g.t.revealed.includes(id)) {
+      const inPlan = planPeople();
+      if (!inPlan.length) return `<div class="tray"><h3>${esc(c.name)}</h3><p class="muted">Nobody is in the plan, so there is nobody to steady.</p></div>`;
+      let inner;
+      if (ui.pick && ui.pick.steady) {
+        const who = ui.pick.steady;
+        const pays = all('steady', (m) => m.card === id && m.who === who);
+        inner = `<div class="picker"><span>Pay ${R.steadyCost} to tuck it under ${esc(nm(who))} with:</span>${pays.map((m) => moveBtn(esc(payText(m.pay)), m, { small: true })).join('')}${button('Not now', { action: 'cancel' }, { small: true, quiet: true })}</div>`;
+      } else {
+        inner = `<div class="row">${inPlan.map((who) => {
+          const pays = all('steady', (m) => m.card === id && m.who === who);
+          const label = `Under ${esc(nm(who))}<span class="sub">${SN[E.slotOf(g, who)]}</span>`;
+          if (pays.length > 1) return button(label, { action: 'choose', p: JSON.stringify({ steady: who }) }, { small: true });
+          return moveBtn(label, pays[0] || { type: 'steady', card: id, who }, { small: true });
+        }).join('')}</div>`;
+      }
+      return `<div class="tray" aria-live="polite"><h3>${c.bad ? badX : ''}${esc(c.name)}</h3><div class="tray-part"><p><b>Steady someone with it:</b> pay ${R.steadyCost}, in Money and Influence, any mix, to tuck this card under someone in the plan.</p>${inner}</div></div>`;
+    }
+    return '';
+  }
+
+  function menuHtml() {
+    const waiting = g.phase !== 'spend';
+    const recLeft = Math.max(0, g.t.recruitLimit - g.t.recruits);
+    const slotLeft = Math.max(0, R.slotsPerTurn - g.t.slots);
+    const rows = [];
+    rows.push(`<li><span class="what"><span><b>Recruit</b> <span class="cost">their cost</span></span><span class="more">${g.t.freeRecruit ? 'Your next recruit this turn is free. ' : ''}${count(recLeft, 'recruit')} left this turn. Choose in the market.</span></span><span class="ctl"></span></li>`);
+    rows.push(`<li><span class="what"><span><b>Slot someone</b> <span class="cost">free</span></span><span class="more">${slotLeft ? 'One a turn' : 'Done for this turn'}. They need at least ${count(R.slotNeedsCards, 'card')} under them. Choose in your crew.</span></span><span class="ctl"></span></li>`);
+
+    const down = SL.filter((s) => !g.intel[s].up);
+    rows.push(`<li><span class="what"><span><b>Ask around</b> <span class="cost">${R.askCost} Influence</span></span><span class="more">Turn one Intel card face up.</span></span><span class="ctl">${down.length ? down.map((s) => moveBtn(SN[s], { type: 'ask', slot: s }, { small: true })).join('') : '<span class="muted">All face up</span>'}</span></li>`);
+
+    const selRev = ui.sel && g.play.includes(ui.sel) && g.t.revealed.includes(ui.sel);
+    rows.push(`<li><span class="what"><span><b>Steady someone</b> <span class="cost">${R.steadyCost}, any mix</span></span><span class="more">Tuck a card you revealed this turn under someone in the plan. ${selRev ? 'Say who, above.' : 'Pick one of your revealed cards above.'}</span></span><span class="ctl"></span></li>`);
+
+    const feasts = all('feast');
+    let feastCtl;
+    if (ui.pick === 'feast' && feasts.length) {
+      feastCtl = `<div class="picker"><span>Pay for the Feast with:</span>${feasts.map((m) => moveBtn(esc(payText(m.pay)), m, { small: true })).join('')}${button('Not now', { action: 'cancel' }, { small: true, quiet: true })}</div>`;
+    } else if (feasts.length > 1) {
+      feastCtl = `<span class="ctl">${button('Hold the Feast', { action: 'choose', p: JSON.stringify('feast') }, { small: true })}</span>`;
+    } else {
+      feastCtl = `<span class="ctl">${moveBtn('Hold the Feast', feasts[0] || { type: 'feast' }, { small: true })}</span>`;
+    }
+    rows.push(`<li><span class="what"><span><b>The Feast</b> <span class="cost">${R.feastCost}, any mix</span></span><span class="more">−${R.feastDrop} Pressure. ${g.feastUsed >= R.feastsPerGame ? 'Already held.' : 'Once a game.'}</span></span>${feastCtl}</li>`);
+
+    let silCtl;
+    if (ui.confirm && ui.confirm.kind === 'silence') silCtl = confirmHtml();
+    else if (ui.pick === 'silence') {
+      silCtl = `<div class="picker"><span>Silence whom?</span>${g.crew.map((who) => button(esc(nm(who)), { action: 'confirm', c: JSON.stringify({ kind: 'silence', who }) }, { small: true })).join('')}${button('Nobody', { action: 'cancel' }, { small: true, quiet: true })}</div>`;
+    } else if (all('silence').length) {
+      silCtl = `<span class="ctl">${button('Choose who', { action: 'choose', p: JSON.stringify('silence') }, { small: true })}</span>`;
+    } else {
+      const r = g.crew.length ? sim({ type: 'silence', who: g.crew[0] }) : { ok: false, why: 'There is nobody in your crew to silence.' };
+      silCtl = `<span class="ctl">${button('Choose who', { action: 'none' }, { small: true, why: r.ok ? 'Not now.' : r.why, k: 'silence' })}</span>`;
+    }
+    rows.push(`<li><span class="what"><span><b>Silence someone</b> <span class="cost">+${R.silencePressure} Pressure</span></span><span class="more">They and both their cards leave the game. ${g.silenceUsed >= R.silencesPerGame ? 'Already done.' : 'Once a game.'}</span></span>${silCtl}</li>`);
+    return `<p class="label">${waiting ? 'Then spend' : 'Spend, in any order'}</p><ul class="menu${waiting ? ' wait' : ''}">${rows.join('')}</ul>`;
+  }
+
+  function zoneList(ids) {
+    const counts = {};
+    for (const id of ids) { const k = E.cardName(id); counts[k] = (counts[k] || 0) + 1; }
+    const rows = Object.keys(counts).sort().map((k) => `<li>${esc(k)}${counts[k] > 1 ? ` ×${counts[k]}` : ''}</li>`).join('');
+    return rows ? `<ul class="zonelist">${rows}</ul>` : '<p class="muted">Empty.</p>';
+  }
+
+  // What the end of this turn does. The engine plays it forward when it can
+  // (bands and bolts included, as if nobody takes the heat).
+  function eotAdds(F) {
+    const e = F.endOfTurn;
+    return e.outcome ? { added: e.outcome.added, after: e.outcome.after } : { added: e.total, after: e.after };
+  }
+  function eotBits(F) {
+    const e = F.endOfTurn;
+    const oc = e.outcome;
+    const parts = e.items.map((it) => `${cap(it.text)} +${it.amount}${it.canSoak ? ` (${nm(it.who)} can take the heat instead)` : ''}.`);
+    if (oc) {
+      for (const k of oc.bands) {
+        const b = E.BANDS.find((x) => x.key === k);
+        if (k !== 'breaking') parts.push(`That reaches ${b.name}: ${b.title} ${b.effect || ''}`);
+      }
+      for (const b of oc.bolts) parts.push(`${nm(b.who)} would bolt from ${SN[b.slot]}${b.cost ? `: +${b.cost}` : ''}.`);
+      if (oc.lastNight) parts.push(`At ${R.pressureMax} the last night happens, without you.`);
+    } else {
+      const nx = F.next;
+      if (nx && !nx.fired && e.after >= nx.at && nx.band !== 'breaking') parts.push(`That reaches ${nx.name}: ${nx.title} ${nx.effect || ''}`);
+      if (e.lastNight) parts.push(`At ${R.pressureMax} the last night happens, without you.`);
+    }
+    return parts;
+  }
+
+  function turnHtml(F, O) {
+    const head = `<div class="sec-head"><h2>${g.phase === 'over' ? 'The end' : 'Your turn'}</h2>${g.phase === 'over' ? '' : stepsHtml()}</div>`;
+    if (g.phase === 'over') {
+      const end = ENDINGS[g.result.how] || { title: g.result.win ? 'You win' : 'You lose' };
+      return `<section class="turn" aria-label="The end">${head}<p class="hint">${esc(end.title)}. ${esc(g.result.text)}</p>
+        <div class="row">${button('The ending and the log entry', { action: 'open-end' }, { primary: true })}${button('Play again', { action: 'again' })}${button('Replay this seed', { action: 'replay' })}</div></section>`;
+    }
+    const purse = `<div class="purse"><span class="coinage"><b class="num">${g.money}</b>Money</span><span class="coinage"><b class="num">${g.inf}</b>Influence</span>
+      <span class="note">${g.phase === 'play' ? 'So far this turn. The cards you reveal add theirs.' : 'What you do not spend is lost at the end of the turn.'}</span></div>`;
+    let body;
+    if (g.phase === 'play') {
+      const hand = g.hand.length
+        ? `<div class="hand">${g.hand.map((id) => cardHtml(id, { pick: true, sel: ui.sel === id })).join('')}</div>`
+        : '<p class="muted">Your hand is empty.</p>';
+      const rv = sim({ type: 'reveal' });
+      let capText = '';
+      if (rv.ok) {
+        capText = g.hand.length ? `Revealing ${count(g.hand.length, 'card')} leaves you <b>${rv.h.money} Money</b> and <b>${rv.h.inf} Influence</b> to spend.` : 'Nothing left to reveal. Go on to spending.';
+        const bad = g.hand.filter((id) => (E.cardDef(id).resource.pressure || 0) > 0);
+        if (bad.length) capText += ` ${esc(list(bad.map((id) => E.cardName(id))))} ${bad.length === 1 ? 'adds' : 'add'} Pressure when revealed. Commit a ✗ card to its owner to keep it out of sight.`;
+      }
+      const played = g.play.length ? `<p class="label">In play</p><div class="inplay">${g.play.map((id) => cardHtml(id, { small: true, acted: id === g.t.acted })).join('')}</div>` : '';
+      body = `${played}<p class="label">Your hand</p>${hand}${trayHtml()}
+        <div class="go">${moveBtn(g.hand.length ? 'Reveal the rest' : 'Go on to spend', { type: 'reveal' }, { primary: !ui.sel })}
+        ${moveBtn('Lie low', { type: 'lieLow' }, { quiet: true, title: 'Discard your hand. Nothing in it counts, good or bad. The turn ends.' })}
+        <span class="cap">${capText}</span></div>${menuHtml()}`;
+    } else {
+      const played = g.play.length
+        ? `<div class="inplay">${g.play.map((id) => {
+          const rev = g.t.revealed.includes(id);
+          return cardHtml(id, { small: true, pick: rev, sel: ui.sel === id, acted: id === g.t.acted });
+        }).join('')}</div>` : '<p class="muted">Nothing in play.</p>';
+      const tonight = LEGAL.has(mkey({ type: 'tonight' })) ? moveBtn(`Try tonight<span class="sub">${O.known ? pct(O.tonight) : `${pct(O.worst)} to ${pct(O.best)}`}</span>`, { type: 'tonight' }, {}) : '';
+      body = `<p class="label">In play this turn</p>${played}${trayHtml()}${menuHtml()}
+        <div class="go">${moveBtn(`End the turn<span class="sub">Pressure +${eotAdds(F).added}</span>`, { type: 'endTurn' }, { primary: true })}${tonight}
+        <span class="cap">${esc(eotBits(F).join(' '))}</span></div>`;
+    }
+    const zones = `<details class="zone" data-keep="zones"${ui.open.zones ? ' open' : ''}><summary>Your cards: ${g.deck.length} in the deck, ${g.discard.length} in the discard pile</summary>
+      <p class="label">Deck, not in order</p>${zoneList(g.deck)}<p class="label">Discard pile</p>${zoneList(g.discard)}</details>`;
+    return `<section class="turn" aria-label="Your turn">${head}<p class="hint">${esc(hintText())}</p>${purse}${body}${zones}</section>`;
+  }
+
+  // ------------------------------------------------------------ people
+
+  function whereIs(id) {
+    if (g.hand.includes(id)) return 'in your hand';
+    if (g.play.includes(id)) return 'in play';
+    if (g.deck.includes(id)) return 'in your deck';
+    if (g.discard.includes(id)) return 'in your discard pile';
+    if (g.removed.includes(id)) return 'out of the game';
+    for (const w of Object.keys(g.stacks)) if (g.stacks[w].includes(id)) return `under ${nm(w)}`;
+    return 'nowhere';
+  }
+
+  function benchHtml(who) {
+    const p = P[who];
+    const n = g.stacks[who].length;
+    const gone = g.gone.includes(who);
+    const stack = n ? fanHtml(who) : `<p class="nostack">No cards under ${her(who)} yet. Act with one of ${hers(who)} cards and it stays with ${her(who)}.</p>`;
+    const cards = `<p class="where">${esc(cap(hers(who)))} cards: ${p.cards.map((id) => `${esc(E.cardName(id))}, ${whereIs(id)}`).join('. ')}.</p>`;
+    let ctl;
+    if (ui.confirm && ui.confirm.kind === 'slot' && ui.confirm.who === who) ctl = confirmHtml();
+    else if (gone) ctl = `<p class="where">${esc(nm(who))} has bolted for good and will not go back into the plan.</p>`;
+    else {
+      ctl = `<p class="label" style="margin:0">Put ${her(who)} in the plan</p><div class="slotbtns">${SL.map((s) => {
+        const move = { type: 'slot', who, slot: s };
+        const old = g.plan[s];
+        const fits = g.intel[s].up ? (E.tags(g, who).includes(E.INTEL[g.intel[s].card].needs) ? 'fits' : 'does not fit') : 'not known';
+        const label = `${SN[s]}<span class="sub">${old ? `for ${esc(nm(old))}` : fits}</span>`;
+        if (old && LEGAL.has(mkey(move))) return button(label, { action: 'confirm', c: JSON.stringify({ kind: 'slot', who, slot: s }) }, { small: true });
+        return moveBtn(label, move, { small: true });
+      }).join('')}</div>`;
+    }
+    return `<article class="person" aria-label="${esc(p.name)}">${plateHtml(who)}${traitsHtml(who)}${stack}${cards}${ctl}</article>`;
+  }
+
+  function crewHtml() {
+    const bench = g.crew.filter((w) => !E.slotOf(g, w));
+    const inPlan = planPeople();
+    const sub = g.crew.length ? `${count(g.crew.length, 'person', 'people')} in all${inPlan.length ? `. In the plan: ${list(inPlan.map(nm))}` : ''}.` : '';
+    const body = bench.length ? `<div class="people">${bench.map(benchHtml).join('')}</div>`
+      : `<p class="muted">${g.crew.length ? 'Everyone you have is in the plan.' : 'Nobody yet. Recruit from the market when you can pay.'}</p>`;
+    const silenced = g.silenced.length ? `<p class="muted" style="margin-top:8px">Silenced: ${esc(list(g.silenced.map(nm)))}.</p>` : '';
+    return `<section aria-label="Your crew"><div class="sec-head"><h2>Your crew</h2><p>${esc(sub)}</p></div>${body}${silenced}</section>`;
+  }
+
+  function marketHtml() {
+    const waiting = g.marketDeck.length;
+    const restless = E.BANDS.find((b) => b.key === 'restless');
+    let sub = waiting ? `${waiting} more waiting to come to the market.` : 'Nobody else is waiting.';
+    if (g.aside.length && restless) sub += ` ${list(g.aside.map(nm))} join once Pressure reaches ${restless.min}.`;
+    const cards = g.market.map((who) => {
+      const p = P[who];
+      const label = g.t.freeRecruit && g.phase === 'spend' ? `Recruit ${esc(p.name)}: free` : `Recruit ${esc(p.name)}`;
+      return `<article class="person" aria-label="${esc(p.name)}, in the market">${plateHtml(who)}
+        <p class="char">${esc(CHARACTER[who] || '')}</p>
+        <div class="tags"><span class="tag cost">${esc(E.costText(who))}</span></div>${traitsHtml(who)}
+        <p class="label" style="margin:0">Brings two cards</p><div class="brings">${p.cards.map(miniHtml).join('')}</div>
+        ${moveBtn(label, { type: 'recruit', who }, { primary: LEGAL.has(mkey({ type: 'recruit', who })) })}</article>`;
+    }).join('');
+    return `<section aria-label="The market"><div class="sec-head"><h2>The market</h2><p>${esc(sub)}</p></div>
+      ${cards ? `<div class="people">${cards}</div>` : '<p class="muted">The market is empty.</p>'}</section>`;
+  }
+
+  // ------------------------------------------------------------ Pressure
+
+  // Who put each point on the track. Relief takes the newest points off.
+  function pointsOnTrack() {
+    const pts = [];
+    for (const it of g.ledger) {
+      if (it.amount > 0) for (let i = 0; i < it.amount; i++) pts.push(it);
+      else pts.splice(Math.max(0, pts.length + it.amount));
+    }
+    return pts;
+  }
+  function tokenHtml(key, who) {
+    if (key === 'time') return `<span class="tok time">${hourglass}</span>`;
+    if (who) return `<span class="tok">${esc(nm(who).slice(0, 2))}</span>`;
+    return '<span class="tok">You</span>';
+  }
+
+  function pressureHtml(F) {
+    const B = E.band(g);
+    const max = R.pressureMax;
+    const pts = pointsOnTrack();
+    const ghost = [];
+    const oc = F.endOfTurn.outcome;
+    if (oc) {
+      for (const st of oc.steps) {
+        const text = st.cause === 'bolt' ? `${nm(st.who)} bolts` : st.cause === 'jumpy' ? `${nm(st.who)} is Jumpy` : st.cause === 'time' ? 'time passing' : st.text;
+        for (let i = 0; i < st.amount; i++) ghost.push({ text });
+      }
+    } else for (const it of F.endOfTurn.items) for (let i = 0; i < it.amount; i++) ghost.push(it);
+    const from = ui.anim ? ui.anim.from : g.pressure;
+    let cells = '';
+    for (let i = 0; i <= max; i++) {
+      const b = E.bandOf(i);
+      const filled = i >= 1 && i <= g.pressure && pts[i - 1];
+      const gh = !filled && g.phase !== 'over' && i > g.pressure && i - g.pressure <= ghost.length ? ghost[i - g.pressure - 1] : null;
+      const start = i > 0 && i === b.min;
+      const fresh = filled && i > from;
+      let inner;
+      let tip;
+      if (filled) {
+        const it = pts[i - 1];
+        const k = it.cause.kind;
+        inner = tokenHtml(k === 'time' ? 'time' : 'who', k === 'silence' ? null : it.cause.who);
+        tip = `${i}: ${it.text}, turn ${it.turn}`;
+      } else if (gh) {
+        inner = `<span class="ghost">${i}</span>`;
+        tip = `${i}: at the end of this turn, ${gh.text}`;
+      } else {
+        inner = `<span class="n">${i}</span>`;
+        tip = start ? `${i}: ${b.name} begins` : String(i);
+      }
+      cells += `<li class="cell ${b.key}${i === g.pressure ? ' now' : ''}${start ? ' start' : ''}${fresh ? ' new' : ''}" style="--k:${fresh ? i - from - 1 : 0}" title="${esc(tip)}">${inner}</li>`;
+    }
+    const e = F.endOfTurn;
+    const adds = eotAdds(F);
+    const eot = g.phase === 'over' ? '' : `<p class="eot"><b>At the end of this turn: +${adds.added}, to ${adds.after}.</b> ${esc(eotBits(F).join(' '))}</p>`;
+    const nx = F.next;
+    let nextLine = '';
+    if (nx && g.phase !== 'over') {
+      nextLine = nx.fired ? `<p class="eot muted">${esc(nx.name)} begins at ${nx.at}, ${nx.away} away. Its effect has already happened.</p>`
+        : `<p class="eot muted">${esc(nx.name)} begins at ${nx.at}, ${nx.away} away.${nx.wouldBolt.length ? ` ${esc(list(nx.wouldBolt.map(nm)))} would bolt.` : ''}</p>`;
+    }
+    const bands = E.BANDS.map((b) => {
+      const fired = b.key !== 'calm' && !!g.bandsFired[b.key];
+      const firedE = fired ? g.log.find((x) => x.kind === 'band' && x.band === b.key) : null;
+      const cost = E.boltCost({ opts: g.opts, pressure: b.min });
+      const range = b.min === b.max ? String(b.min) : `${b.min} to ${b.max}`;
+      const fx = b.title ? `${esc(b.title)} ${esc(b.effect || '')}` : 'Nothing happens when you are calm.';
+      const st = b.key === 'calm' ? '' : fired ? `<span class="st good-text">Happened${firedE ? ` on turn ${firedE.turn}` : ''}.</span>` : '<span class="st muted">Has not happened yet. It happens once.</span>';
+      return `<li class="${B.key === b.key ? 'here' : ''}${fired ? ' done' : ''}"><span class="sw ${b.key}"></span><span><span class="bn">${esc(b.name)}</span> <span class="num">${range}</span>${b.key === 'breaking' ? '' : ` · a bolt costs ${cost ? `+${cost}` : 'nothing'}`}</span><span class="fx">${fx}</span>${st}</li>`;
+    }).join('');
+
+    const L = E.ledger(g);
+    const groups = L.groups.slice().sort((a, b) => b.total - a.total);
+    const blame = groups.map((grp) => {
+      const by = new Map();
+      for (const it of grp.items) {
+        const label = it.kind === 'card' ? E.cardName(it.card) : it.kind === 'jumpy' ? 'being Jumpy' : it.kind === 'bolt' ? 'bolting' : it.kind === 'crack' ? 'cracking on the night' : it.kind === 'time' ? 'time passing' : it.text;
+        const x = by.get(label) || { n: 0, sum: 0 };
+        x.n += 1; x.sum += it.amount;
+        by.set(label, x);
+      }
+      const why = Array.from(by.entries()).map(([label, x]) => `${label} ${x.sum > 0 ? `+${x.sum}` : minus(x.sum)}${x.n > 1 ? ` (${x.n} times)` : ''}`).join(', ');
+      return `<li>${tokenHtml(grp.key === 'time' ? 'time' : 'who', grp.who)}<span class="who-n">${esc(grp.name === 'Time' ? 'Time passing' : grp.name)}</span><span class="tot num">${grp.total > 0 ? grp.total : minus(grp.total)}</span><span class="why">${esc(cap(why))}.</span></li>`;
+    }).join('');
+    const soakBy = {};
+    for (const s of L.soaked) { const x = soakBy[s.who] || (soakBy[s.who] = { n: 0, sum: 0 }); x.n += 1; x.sum += s.amount; }
+    const soaked = Object.keys(soakBy).length ? `<p class="eot muted">Kept off the track by taking the heat: ${esc(list(Object.keys(soakBy).map((w) => `${nm(w)} ${soakBy[w].sum} (${count(soakBy[w].n, 'card')} lost)`)))}.</p>` : '';
+    const summary = `Pressure ${g.pressure} of ${max}, ${B.name}.`;
+    return `<section aria-label="Pressure"><div class="press-head"><h2>Pressure</h2><span class="big num">${g.pressure}</span><span class="bandname">${esc(B.name)}${B.title ? `. ${esc(B.title)}` : ''}</span></div>
+      <ol class="track" role="img" aria-label="${esc(summary)} The track runs from 0 to ${max}.">${cells}</ol>${eot}${nextLine}
+      <h3 class="sub-head">Whose doing</h3>
+      ${blame ? `<ul class="blame">${blame}</ul>` : '<p class="muted">Nothing yet. Every point will have a name on it, except time passing.</p>'}${soaked}
+      <h3 class="sub-head">The five bands</h3><ul class="bands">${bands}</ul></section>`;
+  }
+
+  // ------------------------------------------------------------ the Emperor
+
+  function emperorHtml() {
+    const asked = { area: 'Where', access: 'Who gets near him', method: 'How' };
+    const how = { setup: 'You knew this from the start.', card: 'Learned by a card.', ask: 'Learned by asking around.', cased: 'Learned by casing the place.', night: 'Learned on the night.' };
+    const rows = SL.map((s) => {
+      const it = g.intel[s];
+      if (!it.up) return `<li><span class="k">${asked[s]}</span><span class="v muted">Not known yet</span><span class="s">${esc(list(E.INTEL_BY_SLOT[s].map((id) => E.INTEL[id].name), 'or'))}.</span></li>`;
+      const d = E.INTEL[it.card];
+      const e = g.log.find((x) => x.kind === 'intel' && x.slot === s);
+      return `<li><span class="k">${asked[s]}</span><span class="v">${esc(d.name)}</span><span class="q">${esc(d.line)}</span>
+        <span class="s">Whoever takes ${SN[s]} should show ${esc(E.TAGS[d.needs].name)}. ${e ? `${how[e.why] || ''}${e.why !== 'setup' ? ` Turn ${e.turn}.` : ''}` : ''}</span></li>`;
+    }).join('');
+    const n = SL.filter((s) => g.intel[s].up).length;
+    return `<section aria-label="What you know about the Emperor"><div class="sec-head"><h2>The Emperor</h2><p>You know ${n === 0 ? 'nothing' : n === SL.length ? 'all you need' : count(n, 'thing')} about him.</p></div><ul class="facts">${rows}</ul></section>`;
+  }
+
+  // ------------------------------------------------------------ the story
+
+  function storyHtml() {
+    const skip = { pool: 1, shuffle: 1, turn: 1 };
+    const turns = [];
+    for (const e of g.log) {
+      if (skip[e.kind]) continue;
+      if (e.kind === 'draw' && e.why !== 'card') continue;
+      let t = turns[turns.length - 1];
+      if (!t || t.turn !== e.turn) { t = { turn: e.turn, items: [] }; turns.push(t); }
+      t.items.push(e);
+    }
+    turns.reverse();
+    const shown = ui.logAll ? turns : turns.slice(0, 3);
+    const html = shown.map((t) => `<h3>Turn ${roman(t.turn)}</h3><ol class="tale" reversed>${t.items.slice().reverse().map((e) => `<li class="k-${e.kind}${e.night ? ' night' : ''}">${story(e.text)}</li>`).join('')}</ol>`).join('');
+    const more = turns.length > 3 ? `<div style="margin-top:10px">${button(ui.logAll ? 'Show the last three turns only' : `Show all ${turns.length} turns`, { action: 'more-log' }, { small: true, quiet: true })}</div>` : '';
+    return `<section class="story" aria-label="What has happened"><div class="sec-head"><h2>What has happened</h2><p>Newest first.</p></div>${html}${more}</section>`;
+  }
+
+  // ------------------------------------------------------------ the page
+
+  function houseLine(opts) {
+    return E.OPTIONS.filter((op) => opts[op.key] !== op.values[0].id).map((op) => {
+      const v = op.values.find((x) => x.id === opts[op.key]);
+      return `${op.label}: <b>${esc(v ? v.label : opts[op.key])}</b>`;
+    });
+  }
+
+  function pageHtml() {
+    const F = E.forecast(g);
+    const O = E.odds(g);
+    const B = E.band(g);
+    const house = houseLine(g.opts);
+    const dark = effectiveTheme() === 'dark';
+    return `<div class="wrap">
+      <header class="top">
+        <h1>Execute the Emperor</h1>
+        <span class="turn">${g.phase === 'over' ? 'The game is over' : `Turn ${roman(g.turn)}`}</span>
+        <span class="spacer"></span>
+        <div class="row">${button('Rules', { action: 'open-rules' }, { small: true })}${button('New game', { action: 'open-new' }, { small: true })}
+        <button type="button" class="btn small quiet" data-action="theme" aria-label="Switch to the ${dark ? 'light' : 'dark'} theme" title="Switch to the ${dark ? 'light' : 'dark'} theme">${dark ? 'Light' : 'Dark'}</button></div>
+        ${house.length ? `<p class="house">House rules in this game: ${house.join(' · ')}</p>` : ''}
+      </header>
+    </div>
+    <div class="status" aria-label="At a glance"><div class="status-in">
+        <span class="st-turn">Turn <b>${roman(g.turn)}</b></span>
+        <span><span class="dot" style="background:var(--${B.key})"></span>Pressure <b>${g.pressure}</b> · ${esc(B.name)}</span>
+        <span class="push">Money <b>${g.money}</b></span><span>Influence <b>${g.inf}</b></span>
+    </div></div>
+    <div class="wrap">
+      <section aria-label="The plan"><div class="sec-head"><h2>The plan</h2><p>Three slots. Each needs someone with the nerve to hold on the night.</p></div>
+        <div class="sheet"><div class="slots">${SL.map((s) => slotHtml(s, F)).join('')}</div>${tonightHtml(O)}</div></section>
+      <div class="lower">
+        <div class="col">${turnHtml(F, O)}${crewHtml()}${marketHtml()}</div>
+        <aside class="col">${pressureHtml(F)}${emperorHtml()}${storyHtml()}</aside>
+      </div>
+      <footer class="foot">Rules ${esc(E.VERSION)} · seed ${esc(g.seed)} · game ${ui.gameNo}. The game is kept in this browser, so you can close the page and come back.</footer>
+    </div>`;
+  }
+
+  // ------------------------------------------------------------ questions
+
+  function choiceHtml(title, bits, attrs, o) {
+    o = o || {};
+    const data = Object.keys(attrs).map((k) => ` data-${k}="${esc(attrs[k])}"`).join('');
+    return `<button type="button" class="choice${o.risky ? ' risky' : ''}"${data}${o.focus ? ' data-autofocus="1"' : ''}><span class="ch-t">${title}</span><span class="ch-b">${bits.map((b) => `<span>${b}</span>`).join('')}</span></button>`;
+  }
+
+  // Take the heat? Each answer, with what the engine says follows.
+  function heatHtml(action) {
+    const a = g.await;
+    const lead = a.text.split(' Take the heat?')[0];
+    const takes = a.who.map((who, i) => {
+      const r = sim({ type: 'heat', take: true, who });
+      const he = r.ok ? r.log.find((e) => e.kind === 'heat') : null;
+      const left = he ? he.cards : g.stacks[who].length - R.heatCardLoss;
+      return choiceHtml(`${esc(nm(who))} takes the heat`, [
+        `${esc(nm(who))} loses ${hers(who)} top card, ${esc(E.cardName(a.top[who]))}, and keeps ${count(left, 'card')}.`,
+        `<span class="ch-n">No Pressure. It stays at ${g.pressure}.</span>`,
+      ], { action, move: JSON.stringify({ type: 'heat', take: true, who }) }, { focus: i === 0 });
+    });
+    const land = sim({ type: 'heat', take: false });
+    const bits = [];
+    let started = false;
+    for (const e of land.log) {
+      if (!started) { if (e.kind === 'pressure') { started = true; bits.push(e); } continue; }
+      if (e.kind === 'band' || e.kind === 'lose' || e.kind === 'bolt' || (e.kind === 'pressure' && e.cause.kind === 'bolt')) bits.push(e);
+      else break;
+    }
+    const first = bits[0];
+    const landBits = [`<span class="ch-n">Pressure +${a.amount}${first ? `: ${first.from} to ${first.to}, ${esc(E.bandOf(first.to).name)}` : ''}.</span>`];
+    const rest = chainBits(bits.slice(1)).map(story);
+    if (rest.length) landBits.push(rest.join(' '));
+    else landBits.push(`Nobody loses a card.`);
+    const leave = choiceHtml('Let it land', landBits, { action, move: JSON.stringify({ type: 'heat', take: false }) }, { risky: rest.length > 0 });
+    return `<p class="lead">${story(lead)}</p><div class="choices${a.who.length === 1 ? ' two' : ''}">${takes.join('')}${leave}</div>
+      <p class="muted" style="font-size:15px">Taking the heat costs the top card under someone in the plan. They cannot do it with their last card.</p>`;
+  }
+
+  function shell(id, title, body, o) {
+    o = o || {};
+    return `<div class="scrim"><div class="dialog${o.wide ? ' wide' : ''}" role="dialog" aria-modal="true" aria-labelledby="${id}-t">
+      <header class="dlg-head"><h2 id="${id}-t" tabindex="-1">${title}</h2>${o.close ? button('Close', { action: 'close' }, { small: true, quiet: true }) : ''}</header>
+      <div class="dlg-body" data-scroll="${id}">${body}</div></div></div>`;
+  }
+
+  // ------------------------------------------------------------ new game
+
+  function newHtml() {
+    const ng = ui.ng;
+    const changed = E.OPTIONS.filter((op) => ng.opts[op.key] !== op.values[0].id).length;
+    const opts = E.OPTIONS.map((op) => {
+      const cur = ng.opts[op.key];
+      const vals = op.values.map((v, i) => `<label for="opt-${op.key}-${v.id}"><input type="radio" name="opt-${op.key}" id="opt-${op.key}-${v.id}" value="${esc(v.id)}" data-opt="${op.key}"${cur === v.id ? ' checked' : ''}>
+        <span><span class="vl">${esc(v.label)}</span>${i === 0 ? '<span class="def">the default</span>' : ''}<span class="vh2">${esc(v.help)}</span></span></label>`).join('');
+      return `<fieldset class="opt${cur !== op.values[0].id ? ' changed' : ''}" data-optbox="${op.key}"><legend>${esc(op.label)}</legend><p class="help">${esc(op.help)}</p>${vals}</fieldset>`;
+    }).join('');
+    const body = `<div class="field"><label for="ng-seed">Seed</label>
+        <input id="ng-seed" type="text" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="any word, for example ides" value="${esc(ng.seed)}">
+        <p class="help">The same word always deals the same game. Leave it empty for a fresh shuffle. This game's seed is ${esc(g.seed)}.</p></div>
+      <details class="house-rules" data-keep="house"${ui.open.house ? ' open' : ''}><summary>House rules <span id="ng-count">${changed ? `· ${changed} changed` : '· all as written'}</span></summary>
+        <div class="opts"><p class="muted" style="font-size:15px">Twelve switches for trying other versions of a rule. The first choice of each is the rule as written.</p>${opts}
+        <div>${button('Reset to the defaults', { action: 'reset-opts' }, { small: true })}</div></div></details>
+      <div class="row">${button('Start a new game', { action: 'start' }, { primary: true, focus: true })}${button('Replay this seed', { action: 'replay-form' })}${button('Back to the table', { action: 'close' }, { quiet: true })}</div>`;
+    return shell('new', 'New game', body, { close: true, wide: true });
+  }
+
+  // ------------------------------------------------------------ rules
+
+  function rulesHtml() {
+    const each = E.rehearsalBonus(g);
+    const cc = SL.map((s) => E.crackCost(g, s));
+    const crack = cc.every((x) => x === cc[0]) ? `+${cc[0]}` : SL.map((s, i) => `+${cc[i]} at ${SN[s]}`).join(', ');
+    const house = houseLine(g.opts);
+    const houseHelp = E.OPTIONS.filter((op) => g.opts[op.key] !== op.values[0].id).map((op) => {
+      const v = op.values.find((x) => x.id === g.opts[op.key]);
+      return `<li><b>${esc(op.label)}: ${esc(v.label)}.</b> ${esc(v.help)}</li>`;
+    }).join('');
+    const bandRows = E.BANDS.map((b) => {
+      const cost = E.boltCost({ opts: g.opts, pressure: b.min });
+      return `<tr><td>${esc(b.name)}</td><td>${b.min === b.max ? b.min : `${b.min} to ${b.max}`}</td><td>${b.key === 'breaking' ? '' : cost ? `+${cost}` : 'nothing'}</td><td>${b.title ? `<b>${esc(b.title)}</b> ${esc(b.effect || '')}` : ''}</td></tr>`;
+    }).join('');
+    const body = `<div class="rules" style="display:grid;gap:18px">
+      ${house.length ? `<section><h3>House rules in this game</h3><ul>${houseHelp}</ul><p class="muted">Where a house rule differs from the summary below, the house rule wins. The numbers below are the ones this game is using.</p></section>` : ''}
+      <section><h3>The aim</h3><p>Fill the plan: three slots, Area, Access and Method, each with one of your crew. Then try the night. When all three slots are secured, the Emperor is dead. You lose if you are caught, or if the last night comes and somebody cracks.</p></section>
+      <section><h3>A turn</h3><ol>
+        <li><b>Act.</b> Play one card from your hand for its Action. If its owner is in your crew and not in the plan, the card stays with them: it is tucked under them.</li>
+        <li><b>Commit.</b> Tuck cards from your hand under people in the plan: ${count(R.commitsPerPerson, 'card')} under each person a turn. A committed card gives nothing else this turn. A ✗ card only goes under its owner. Nobody holds more than ${R.stackCap}.</li>
+        <li><b>Reveal the rest.</b> Every card left in your hand gives its Resource: Money, Influence, and for a ✗ card, Pressure.</li>
+        <li><b>Spend</b>, in any order. Recruit one person from the market for their cost. Slot one of your crew who has at least ${count(R.slotNeedsCards, 'card')} under them; whoever was there is pushed out and bolts. Ask around: ${R.askCost} Influence to turn one Intel card face up. Steady someone: ${R.steadyCost}, in any mix, to tuck a card you revealed under someone in the plan. The Feast, once a game: ${R.feastCost}, in any mix, for −${R.feastDrop} Pressure. Silence, once a game: one person and both their cards leave the game, for +${R.silencePressure} Pressure. What you do not spend is lost.</li>
+        <li><b>Tonight?</b> If all three slots are filled, you may try the night.</li>
+        <li><b>End of turn.</b> Discard everything. Pressure +${R.timePressure} for time passing, then +${R.jumpyPressure} for each Jumpy person in the plan. The market refills. Draw ${R.handSize}.</li>
+      </ol><p><b>Lie low</b> instead of all that: discard your hand. Nothing in it counts. The turn ends as usual.</p></section>
+      <section><h3>Nerve</h3><p>The cards tucked under a person are their nerve. The newest is on top, and the top card is the first to go.</p><ul>
+        <li>Outside the plan, someone gains a card only when you act with one of their own cards.</li>
+        <li>In the plan, they gain cards when you commit or steady.</li>
+        <li><b>Fit.</b> Someone fits a slot if they, or any card tucked under them, show the tag its Intel needs.</li>
+        <li><b>Taking the heat.</b> When someone in the plan causes Pressure, by their ✗ card or by being Jumpy, they may lose their top card instead. Not with their last card.</li>
+        <li><b>Bolting.</b> Someone in the plan with no cards bolts at once. They leave the slot, it is no longer secured, and Pressure rises by the band's bolt number. They can be slotted again once they have a card.</li>
+      </ul></section>
+      <section><h3>Pressure</h3><p>Every point has a cause, and all but time passing is somebody's doing. Pressure never goes above ${R.pressureMax}. It comes down only by the Feast and one card, Firm Word. Each band's effect happens once, the first time you reach it.</p>
+        <div class="tablewrap"><table><thead><tr><th>Band</th><th>Pressure</th><th>A bolt costs</th><th>The first time you reach it</th></tr></thead><tbody>${bandRows}</tbody></table></div></section>
+      <section><h3>The night</h3><p>Take the slots not yet secured, in order: Area, Access, Method. For each:</p><ol>
+        <li>Turn its Intel face up.</li>
+        <li>Work out nerve tonight: the cards under them, +${each} for each rehearsal, −${R.misfitPenalty} if they do not fit, −${R.rivalPenalty} if their rival is also in the plan.</li>
+        <li>Roll the die. They hold if the roll is their nerve tonight or less.${R.oneAlwaysHolds ? ' A 1 always holds.' : ''}</li>
+        <li><b>Hold:</b> the slot is secured. It stays secured while that person stays in it, and is not rolled again.</li>
+        <li><b>Crack:</b> choose. <b>Call it off:</b> Pressure ${crack}, the one who cracked loses ${count(R.crackCardLoss, 'card')}, you mark a rehearsal, and the turn ends. Or <b>step in:</b> you take their place and roll again with the same nerve. If it holds the night goes on, but you have been seen: if that roll or any later roll tonight cracks, you are caught, and you lose.</li>
+      </ol><p>A <b>rehearsal</b> is a night that was called off. Each one adds +${each} to every roll on every later night. The first night almost always fails. Each one after is more likely to work.</p></section>
+      <section><h3>The last night</h3><p>If Pressure is ${R.pressureMax} at the end of a turn, or after a night is called off, the crew goes without you. Each slot not yet secured is rolled in order. An empty slot cracks. You cannot step in. If every slot holds, the Emperor is dead and you win. At the first crack the plot is foiled.</p></section>
+    </div>`;
+    return shell('rules', 'The rules, in short', body, { close: true, wide: true });
+  }
+
+  // ------------------------------------------------------------ the end
 
   function median(xs) {
     if (!xs.length) return null;
@@ -825,69 +1462,615 @@ textarea.logentry { width: 100%; min-height: 220px; font: 13px/1.4 var(--mono); 
     return s[Math.floor(s.length / 2)];
   }
 
+  // What each night came to, read back from the log.
+  function nightsRecap() {
+    const nights = [];
+    let cur = null;
+    for (const e of g.log) {
+      if (e.kind === 'night') { cur = { n: e.night, last: !!e.last, turn: e.turn, pressure: e.pressure, bits: [], end: '' }; nights.push(cur); continue; }
+      if (!cur || e.night !== cur.n) continue;
+      if (e.kind === 'roll') {
+        const by = e.by === 'you' ? `you stepped in for ${nm(e.who)} and` : e.by === 'reroll' ? `${nm(e.who)} tried again and` : nm(e.who);
+        cur.bits.push(`${by} ${e.hold ? 'held' : 'cracked'} at ${SN[e.slot]} (rolled ${e.roll} on nerve ${minus(e.nerve)})`);
+      } else if (e.kind === 'crack' && !e.who) cur.bits.push(`${SN[e.slot]} was empty`);
+      else if (e.kind === 'choice' && e.choice === 'callOff') cur.end = 'called off';
+      else if (e.kind === 'result') cur.end = e.win ? 'the Emperor is dead' : (e.how === 'caught' ? 'caught' : 'foiled');
+    }
+    return nights;
+  }
+
   function logEntry() {
     const r = g.result;
-    const strikes = g.tally.strikes;
-    const last = strikes[strikes.length - 1];
     const today = new Date();
     const date = `${today.getFullYear()}-${String(today.getMonth() + 1).padStart(2, '0')}-${String(today.getDate()).padStart(2, '0')}`;
-    const result = r.win ? 'win' : r.reason === 'short' ? 'foiled, short of the target' : 'foiled on the nerve roll';
-    const covers = strikes.filter((s) => s.cover).map((s) => `${s.cover} (turn ${s.turn})`);
-    let strikeLine = 'none';
-    if (last) {
-      strikeLine = last.short
-        ? `turn ${last.turn} · band ${last.band} · forced, ${last.total} against a target of ${last.target} · Cover used? ${covers.length ? covers.join(', ') : 'no'}`
-        : `turn ${last.turn} · band ${last.band} · Blades ${last.blades} · Preparations ${last.prep} · rivals ${last.rivals} · needed ${Math.max(2, last.need)}+ on the die (odds ${pct(last.chance)}) · rolled ${last.roll} · Cover used? ${covers.length ? covers.join(', ') : 'no'}`;
-      if (strikes.length > 1) strikeLine += ` · ${strikes.length} strikes in all`;
-    }
-    const crew = g.crew.map((w) => P[w].name).join(', ') || 'nobody';
-    const silenced = g.tally.silenced ? `silenced ${g.tally.silenced.who} on turn ${g.tally.silenced.turn}` : null;
-    const feast = g.tally.feastTurn ? `Feast on turn ${g.tally.feastTurn}` : null;
-    const fs = [feast, silenced].filter(Boolean).join('; ') || 'neither';
+    const results = {
+      cleanHands: 'win, with clean hands', steppedIn: 'win, but you stepped in and were seen', withoutYou: 'win, on the last night, without you',
+      caught: 'loss, caught after stepping in', foiled: 'loss, foiled on the last night',
+    };
+    const house = E.OPTIONS.filter((op) => g.opts[op.key] !== op.values[0].id).map((op) => `${op.label}: ${op.values.find((x) => x.id === g.opts[op.key]).label} (${op.key}=${g.opts[op.key]})`);
+    const nights = nightsRecap().map((n) => {
+      const head = n.last ? `The last night (turn ${n.turn}, Pressure ${n.pressure})` : `Night ${n.n} (turn ${n.turn}, Pressure ${n.pressure})`;
+      let chance = '';
+      if (!n.last) {
+        const seen = ui.shown[n.n - 1];
+        const real = g.tally.nights[n.n - 1];
+        const shown = seen ? (seen.known || pct(seen.worst) === pct(seen.best) ? pct(seen.expected) : `${pct(seen.worst)} to ${pct(seen.best)}`) : null;
+        chance = ` chance shown ${shown || 'not recorded'}${real ? `, true chance ${pct(real.chance)}` : ''};`;
+      }
+      return `  - ${head}:${chance} ${n.bits.join('; ') || 'no rolls'}${n.end ? `; ${n.end}` : ''}`;
+    });
+    const plan = SL.map((s) => {
+      const who = g.plan[s];
+      return `${SN[s]}: ${who ? `${nm(who)} (${count(g.stacks[who].length, 'card')}${g.secured[s] ? ', secured' : ''})` : 'nobody'}`;
+    }).join(' · ');
+    const bolts = g.log.filter((e) => e.kind === 'bolt').map((e) => `${nm(e.who)} from ${SN[e.slot]} on turn ${e.turn}${e.how === 'pushed' ? ' (pushed out)' : ''}, +${e.cost} Pressure`);
+    const L = E.ledger(g);
+    const blame = L.groups.slice().sort((a, b) => b.total - a.total).map((x) => `${x.name} ${x.total > 0 ? x.total : minus(x.total)}`).join(', ');
+    const feast = g.log.find((e) => e.kind === 'feast');
+    const sil = g.log.find((e) => e.kind === 'silence');
     const med = median(ui.turnTimes);
-    const timing = med == null ? 'not measured' : `about ${med} seconds (median of ${ui.turnTimes.length} turns, timed by the digital build)`;
-    return `## Game ${ui.gameNo} — ${date} — rules ${E.RULES_VERSION} (digital build, seed ${g.seed})
+    const total = ui.turnTimes.reduce((a, b) => a + b, 0);
+    const timing = med == null ? 'not measured'
+      : `about ${med} seconds a turn (median of ${ui.turnTimes.length} turns, timed by the build); ${Math.max(1, Math.round(total / 60))} minutes in all; each turn in seconds: ${ui.turnTimes.join(', ')}`;
+    return `## Game ${ui.gameNo} — ${date} — rules ${E.VERSION} (digital build, seed ${g.seed})
 
-- **Emperor:** ${EM[g.emperor].name}
-- **Result:** ${result}
-- **Strike:** ${strikeLine}
-- **Crew:** ${crew}${g.silenced.length ? ` (gone: ${g.silenced.map((w) => P[w].name).join(', ')})` : ''}
-- **Pushes:** ${g.tally.pushes} · **Lay low:** ${g.tally.lieLow} · **Acted with a bad card:** ${g.tally.badActs} times
-- **Feast or silence used?** ${fs}
-- **Roughly how long a turn took:** ${timing}
+- **House rules:** ${house.length ? house.join('; ') : 'none, all as written'}
+- **Result:** ${results[r.how] || r.how}
+- **Ended:** turn ${r.turn} · Pressure ${r.pressure} (${E.bandOf(r.pressure).name}) · ${count(r.nights, 'night')} tried · ${count(r.rehearsals, 'rehearsal')}
+- **Nights:**
+${nights.length ? nights.join('\n') : '  - none'}
+- **In the plan at the end:** ${plan}
+- **Crew:** ${g.crew.length ? g.crew.map(nm).join(', ') : 'nobody'}${g.silenced.length ? ` (silenced: ${g.silenced.map(nm).join(', ')})` : ''}
+- **Bolts:** ${bolts.length ? bolts.join('; ') : 'none'}
+- **Pressure, whose doing:** ${blame || 'nothing'}
+- **Took the heat:** ${count(g.tally.heat, 'time')} · **Lay low:** ${count(g.tally.lieLow, 'time')} · **The Feast:** ${feast ? `turn ${feast.turn}` : 'not held'} · **Silenced:** ${sil ? `${nm(sil.who)}, turn ${sil.turn}` : 'nobody'}
+- **Turn times:** ${timing}
+- **How it looked and felt:**
 - **Best moment:**
 - **Most boring moment:**
 - **Rules changed:** none
-- **Questions 1–5:**
 `;
   }
 
-  // -------------------------------------------------------------- boot
+  function endHtml() {
+    const r = g.result;
+    const end = ENDINGS[r.how] || { title: r.win ? 'You win' : 'You lose', sub: '', body: '' };
+    const body = `<div class="ending ${r.win ? 'win' : 'lose'}"><p class="e-t" id="end-t" tabindex="-1">${esc(end.title)}</p><p class="e-s">${esc(end.sub)}</p><p class="e-b">${esc(end.body)}</p>
+        <p class="e-f">${story(r.text)} Turn ${r.turn}, Pressure ${r.pressure}, ${count(r.nights, 'night')} tried.</p></div>
+      <div class="row" style="justify-content:center">${button('Play again', { action: 'again' }, { primary: true, focus: true })}${button('Replay this seed', { action: 'replay' })}${button('Look at the table', { action: 'close' }, { quiet: true })}</div>
+      <div><p class="eyebrow" style="margin-bottom:6px">Playtest-log entry, to copy into your notes</p>
+        <textarea id="logentry" class="logentry" aria-label="Playtest-log entry" readonly>${esc(logEntry())}</textarea>
+        <div class="row" style="margin-top:8px">${button('Copy the entry', { action: 'copy' }, {})}<span class="muted" id="copy-note" role="status" style="font-size:15px"></span></div></div>`;
+    return `<div class="scrim"><div class="dialog wide" role="dialog" aria-modal="true" aria-labelledby="end-t"><div class="dlg-body" data-scroll="end" style="padding-top:22px">${body}</div></div></div>`;
+  }
+
+  // ------------------------------------------------------------ the night
+
+  const PIPS = { 1: [5], 2: [1, 9], 3: [1, 5, 9], 4: [1, 3, 7, 9], 5: [1, 3, 5, 7, 9], 6: [1, 3, 4, 6, 7, 9] };
+  function dieFace(n) {
+    if (!PIPS[n]) return n == null ? '' : `<b>${n}</b>`;
+    let out = '';
+    for (let i = 1; i <= 9; i++) out += `<i class="${PIPS[n].includes(i) ? 'p' : ''}"></i>`;
+    return out;
+  }
+  function dieHtml(n, cls) {
+    return `<div class="die ${cls || ''}" id="die" role="img" aria-label="${n == null ? 'The die, not yet rolled' : `The die shows ${n}`}">${dieFace(n)}</div>`;
+  }
+
+  function openStage(i) {
+    const e = g.log[i];
+    ui.stage = { from: i, last: !!e.last, n: e.night, offFrom: null, scene: null, cast: Object.assign({}, g.plan) };
+    ui.dialog = null;
+    setScene(e.last ? { kind: 'intro', text: e.text } : sceneNow());
+  }
+  function setScene(sc) { sceneNo += 1; sc.key = sceneNo; sc.fresh = true; ui.stage.scene = sc; }
+
+  // The scene for whatever the engine has lined up next.
+  function sceneNow() {
+    if (g.phase === 'over' || !g.night || !g.night.slot) {
+      const crack = lastOf('crack');
+      return { kind: 'empty', text: crack ? crack.text : '' };
+    }
+    const s = g.night.slot;
+    const flipped = g.log.slice(ui.stage.from).some((e) => e.kind === 'intel' && e.why === 'night' && e.slot === s);
+    return { kind: 'slot', slot: s, v: E.nerve(g, s), cards: g.stacks[g.plan[s]].slice().reverse(), flipped, rolls: [], state: 'ready', rolling: false };
+  }
+
+  function stageMove(move) {
+    const st = ui.stage;
+    const sc = st.scene;
+    const n0 = g.log.length;
+    if (move.type === 'callOff') st.offFrom = n0;
+    const fresh = play(move);
+    if (!fresh) return;
+    if (move.type === 'callOff' || move.type === 'heat') { settleOff(); return; }
+    const roll = fresh.find((e) => e.kind === 'roll');
+    if (!roll || sc.kind !== 'slot') { setScene(sceneNow()); return; }
+    const line = fresh.find((e) => e.kind === 'hold' || e.kind === 'crack');
+    const res = fresh.find((e) => e.kind === 'result');
+    sc.rolls.push({ roll: roll.roll, hold: roll.hold, by: roll.by, text: roll.text, line: line ? line.text : (res ? res.text : '') });
+    if (roll.hold) sc.state = g.phase === 'over' && g.result.win ? 'won' : 'held';
+    else sc.state = g.await && g.await.type === 'crack' ? 'cracked' : 'lost';
+    sc.rolling = !calm();
+    if (sc.rolling) {
+      clearTimeout(rollTimer);
+      rollTimer = setTimeout(() => { if (ui.stage && ui.stage.scene === sc) { sc.rolling = false; render(); } }, 1050);
+    }
+  }
+
+  // After "call it off": a heat question, if the engine has one, then what the night came to.
+  function settleOff() {
+    const st = ui.stage;
+    const after = g.log.slice(st.offFrom);
+    const done = after.some((e) => e.kind === 'discard' || (e.kind === 'night' && e.last) || e.kind === 'result');
+    if (!done && g.await && g.await.type === 'heat') setScene({ kind: 'heat' });
+    else setScene({ kind: 'off' });
+  }
+
+  function stageNext() {
+    const st = ui.stage;
+    const sc = st.scene;
+    if (sc.kind === 'intro' || (sc.kind === 'slot' && sc.state === 'held')) { setScene(sceneNow()); return; }
+    if (sc.kind === 'off') {
+      const ln = g.log.slice(st.offFrom).find((e) => e.kind === 'night' && e.last);
+      ui.stage = null;
+      if (ln) openStage(ln.i);
+      else if (g.phase === 'over') ui.dialog = 'end';
+      return;
+    }
+    ui.stage = null;
+    if (g.phase === 'over') ui.dialog = 'end';
+  }
+
+  // Put the stage back after the page is opened again in the middle of a night.
+  function rebuildStage() {
+    ui.stage = null;
+    if (g.phase !== 'night' || !g.night) return;
+    const e = lastOf('night');
+    if (!e) return;
+    ui.stage = { from: e.i, last: !!e.last, n: e.night, offFrom: null, scene: null, cast: Object.assign({}, g.plan) };
+    const a = g.await;
+    if (a && a.type === 'crack') {
+      const crack = lastOf('crack');
+      const rolls = g.night.rolls.filter((r) => r.slot === a.slot).map((r) => ({ roll: r.roll, hold: r.hold, by: r.by, text: '', line: crack ? crack.text : '' }));
+      setScene({ kind: 'slot', slot: a.slot, v: E.nerve(g, a.slot), cards: g.stacks[a.who].slice().reverse(), flipped: false, rolls, state: 'cracked', rolling: false });
+    } else if (a && a.type === 'heat') {
+      const off = lastOf('choice', (x) => x.choice === 'callOff');
+      ui.stage.offFrom = off ? off.i : e.i;
+      setScene({ kind: 'heat' });
+    } else if (e.last && !g.night.rolls.length) setScene({ kind: 'intro', text: e.text });
+    else setScene(sceneNow());
+    ui.stage.scene.fresh = false;
+  }
+
+  // The three slots as the night found them. A person who bolts afterwards keeps their name here.
+  function stationsHtml() {
+    const st = ui.stage;
+    const sc = st.scene;
+    const tonight = g.log.slice(st.from);
+    const cur = sc.kind === 'slot' ? sc.slot : null;
+    const waiting = sc.kind === 'slot' && (sc.rolling || sc.state === 'ready');
+    const ended = sc.kind === 'off' || sc.kind === 'heat' || sc.kind === 'empty' || (sc.kind === 'slot' && sc.state === 'lost' && !sc.rolling);
+    return `<ol class="stations" aria-label="The three slots tonight">${SL.map((s) => {
+      const who = (st.cast && st.cast[s]) || g.plan[s];
+      const rolls = tonight.filter((e) => (e.kind === 'hold' || e.kind === 'crack') && e.slot === s);
+      const last = cur === s && waiting ? null : rolls[rolls.length - 1];
+      const gone = who && g.plan[s] !== who;
+      let state = ended ? 'not reached' : 'to come';
+      let cls = '';
+      if (cur === s && waiting) { state = 'now'; cls = 'now'; }
+      else if (last && last.kind === 'crack') { state = gone ? 'cracked, then bolted' : (who ? 'cracked' : 'empty'); cls = 'cracked'; }
+      else if (gone) { state = 'bolted'; cls = 'cracked'; }
+      else if (last) { state = g.secured[s] ? 'secured' : 'held'; cls = 'secured'; }
+      else if (g.secured[s]) { state = 'secured'; cls = 'secured'; }
+      else if (!who) { state = 'empty'; cls = 'cracked'; }
+      return `<li class="${cls}"><span class="s-slot">${SN[s]}</span><span class="s-who">${who ? esc(nm(who)) : 'Nobody'}</span><span class="s-st">${state}</span></li>`;
+    }).join('')}</ol>`;
+  }
+
+  function crackChoices(sc) {
+    const a = g.await;
+    const who = a.who;
+    const out = [];
+    // Call it off: what the engine says it costs and gives.
+    const r = sim({ type: 'callOff' });
+    const cut = r.log.findIndex((e) => e.kind === 'discard' || e.kind === 'night' || e.kind === 'result');
+    const chain = cut < 0 ? r.log : r.log.slice(0, cut);
+    const p = chain.find((e) => e.kind === 'pressure');
+    const off = [];
+    off.push(`<span class="ch-n">Pressure +${a.cost}${p ? `: ${p.from} to ${p.to}, ${esc(E.bandOf(p.to).name)}` : ', unless someone takes the heat'}.</span>`);
+    const lose = chain.filter((e) => e.kind === 'lose' && e.why === 'crack');
+    off.push(lose.length ? lose.map((e) => story(e.text)).join(' ') : `${esc(nm(who))} loses ${count(R.crackCardLoss, 'card')}.`);
+    const extra = chainBits(chain.filter((e) => e.kind === 'band' || e.kind === 'bolt' || (e.kind === 'lose' && e.why !== 'crack') || (e.kind === 'pressure' && e !== p)));
+    if (extra.length) off.push(story(extra.join(' ')));
+    const reh = chain.find((e) => e.kind === 'rehearsal');
+    off.push(`<span class="ch-n">${reh ? esc(reh.text.replace('That was a rehearsal.', 'You mark a rehearsal.')) : 'You mark a rehearsal.'}</span>`);
+    const stays = SL.filter((s) => g.secured[s] && r.ok && r.h.secured[s]);
+    if (stays.length) off.push(`${esc(list(stays.map((s) => SN[s])))} ${stays.length === 1 ? 'stays' : 'stay'} secured.`);
+    // Calling it off ends the turn as well, so say what the end of the turn then does.
+    const rest = cut >= 0 && r.log[cut].kind === 'discard' ? r.log.slice(cut + 1) : [];
+    const stop = rest.findIndex((e) => e.kind === 'turn' || e.kind === 'night' || e.kind === 'result');
+    const eot = chainBits(stop < 0 ? rest : rest.slice(0, stop));
+    const lastNight = r.ok && r.log.some((e) => e.kind === 'night' && e.last);
+    if (eot.length) off.push(`<span class="ch-m">Then the turn ends. ${story(eot.join(' '))}</span>`);
+    else if (!lastNight) off.push('The night is over, and so is the turn.');
+    if (lastNight) off.push(`<span class="ch-n">That makes ${R.pressureMax}. The last night follows at once, without you.</span>`);
+    const second = a.options.includes('stepIn') || a.options.includes('reroll');
+    out.push(choiceHtml(a.options.length === 1 ? 'The night is off' : 'Call it off', off, { action: 'night', move: JSON.stringify({ type: 'callOff' }) }, { focus: true }));
+    if (second) {
+      const so = E.stepInOdds(g);
+      const still = so.known || pct(so.worst) === pct(so.best) ? `<b>${pct(so.chance)}</b>` : `between <b>${pct(so.worst)}</b> and <b>${pct(so.best)}</b>, depending on the Intel still face down`;
+      const later = so.later.length ? `Then ${esc(list(so.later.map((x) => SN[x.slot])))} must hold too.` : 'It is the last roll of the night.';
+      if (so.how === 'stepIn') {
+        out.push(choiceHtml('Step in', [
+          `You take ${esc(nm(who))}'s place and roll again with the same nerve: <b>${inSix(so.first)}</b> to hold. ${later}`,
+          `<span class="ch-n">The night still succeeds ${still}.</span>`,
+          'You will have been seen. If this roll or any later roll tonight cracks, you are caught, and the game is lost.',
+        ], { action: 'night', move: JSON.stringify({ type: 'stepIn' }) }, { risky: true }));
+      } else {
+        out.push(choiceHtml('Try once more', [
+          `${esc(nm(who))} rolls again, at no risk: <b>${inSix(so.first)}</b> to hold. ${later}`,
+          `<span class="ch-n">The night still succeeds ${still}.</span>`,
+          'If it cracks again you can still call it off.',
+        ], { action: 'night', move: JSON.stringify({ type: 'reroll' }) }, {}));
+      }
+    }
+    return `<div class="choices${out.length === 2 ? ' two' : ''}">${out.join('')}</div>`;
+  }
+
+  function slotScene(sc) {
+    const st = ui.stage;
+    const v = sc.v;
+    const who = v.who;
+    const s = sc.slot;
+    const d = v.intel ? E.INTEL[v.intel] : null;
+    const last = sc.rolls.length ? sc.rolls[sc.rolls.length - 1] : null;
+    const shown = last && !sc.rolling;
+    const k = faces(v.chance);
+    const intel = d ? `<div class="intel up${sc.flipped && sc.fresh ? ' turning' : ''}"><div class="intel-top"><span class="intel-name">${esc(d.name)}</span><span class="needs">needs ${tagHtml(d.needs, true)}</span></div>
+      ${d.quirk ? `<span class="quirk">${esc(d.quirk)}</span>` : ''}<p class="intel-line">${esc(d.line)}</p>${sc.flipped ? '<p class="muted" style="font-size:15px">Turned face up tonight.</p>' : ''}</div>` : '';
+    const sum = [`<b>${count(v.cards, 'card')}</b>`];
+    if (v.rehearsalBonus) sum.push(`<b>+${v.rehearsalBonus}</b> for ${count(v.rehearsals, 'rehearsal')}`);
+    if (v.misfit) sum.push(`<b>−${v.misfit}</b> for not showing ${esc(E.TAGS[v.needs].name)}`);
+    else if (v.fit) sum.push(`${she(who)} fits`);
+    if (v.rival) sum.push(`<b>−${v.rival}</b> with ${esc(nm(v.rivalWho))} in the plan`);
+    let pips = '';
+    for (let i = 1; i <= R.dieSides; i++) pips += `<span class="pip${i <= k ? ' on' : ''}">${i}</span>`;
+    const under = sc.cards.length ? `Under ${her(who)}: ${sc.cards.map((id) => esc(E.cardName(id))).join(', ')}.` : '';
+    const person = `<div class="slot-body"><div class="who">${plateHtml(who)}<p class="under">${under}</p></div>
+      <div class="nerve" style="display:grid;gap:6px"><p class="eyebrow">Nerve tonight ${minus(v.total)}</p><div class="pips" aria-hidden="true">${pips}</div>
+      <p class="holds">${esc(nm(who))} holds ${holdsOn(k)}.</p><p class="sumline">${sum.join(', ')}.</p></div></div>`;
+
+    let outcome = '';
+    let go = '';
+    const earlier = sc.rolls.length > 1 && shown ? `<p class="earlier">${sc.rolls.slice(0, -1).map((r) => `${r.by === 'you' ? 'You' : esc(nm(who))} rolled ${r.roll} and ${r.hold ? 'held' : 'cracked'}.`).join(' ')}</p>` : '';
+    if (!last) {
+      outcome = `<p class="r-t">${st.last ? 'You can only watch.' : 'One roll decides it.'}</p>`;
+      go = `<div class="scene-go">${button(st.last ? `Watch ${esc(nm(who))}` : `Roll for ${esc(nm(who))}`, { action: 'night', move: JSON.stringify({ type: 'roll' }) }, { primary: true, focus: true })}</div>`;
+    } else if (sc.rolling) {
+      outcome = '<p class="r-t">The die is rolling.</p>';
+    } else {
+      const rollText = last.text || `${last.by === 'you' ? 'You roll' : `${nm(who)} rolls`} ${last.roll} against nerve ${minus(v.total)}.`;
+      outcome = `${earlier}<p class="r-t">${story(rollText)}</p><p class="r-l ${last.hold ? 'hold' : 'crack'}">${story(last.line)}</p>`;
+      if (sc.state === 'held' || sc.state === 'won') {
+        if (g.opts.night !== 'weakest') outcome += `<p class="sealed">${sealHtml(`big${sc.fresh2 ? '' : ' stamp'}`)}<span>${SN[s]} is secured</span></p>`;
+        const next = g.phase !== 'over' && g.night && g.night.slot ? `Go on to ${SN[g.night.slot]}` : 'Go on';
+        go = `<div class="scene-go">${button(sc.state === 'won' ? 'See how it ends' : next, { action: 'stage-next' }, { primary: true, focus: true })}</div>`;
+      } else if (sc.state === 'cracked') {
+        go = crackChoices(sc);
+      } else {
+        go = `<div class="scene-go">${button('See how it ends', { action: 'stage-next' }, { primary: true, focus: true })}</div>`;
+      }
+    }
+    const die = last ? dieHtml(last.roll, sc.rolling ? 'rolling' : last.hold ? 'held' : 'cracked') : dieHtml(null, 'idle');
+    const note = g.opts.night === 'weakest' ? '<p class="muted" style="font-size:15px">One roll tonight, against the weakest nerve in the plan.</p>' : '';
+    return `<div class="scene"><div class="scene-top"><h3>${SN[s]}</h3><span class="slot-help">${esc(E.SLOT_HELP[s])}</span></div>${note}${intel}${person}
+      <div class="rollbox">${die}<div class="outcome" aria-live="polite">${outcome}</div></div>${go}</div>`;
+  }
+
+  function offScene() {
+    const st = ui.stage;
+    const after = g.log.slice(st.offFrom);
+    const cut = after.findIndex((e) => e.kind === 'discard' || (e.kind === 'night' && e.last));
+    const chain = cut < 0 ? after : after.slice(0, cut);
+    const tonight = g.log.slice(st.from, st.offFrom);
+    const cost = chain.filter((e) => e.kind === 'pressure' || e.kind === 'heat' || e.kind === 'lose' || e.kind === 'band' || e.kind === 'bolt').map((e) => story(e.text));
+    const gained = chain.filter((e) => e.kind === 'rehearsal').map((e) => story(e.text));
+    for (const e of tonight) {
+      if (e.kind === 'hold' && e.secured && g.secured[e.slot]) gained.push(`${SN[e.slot]} is secured, and stays secured for as long as <b>${esc(nm(e.who))}</b> stays in it.`);
+      if (e.kind === 'intel' && e.why === 'night') gained.push(`You learned something about him. ${story(e.text)}`);
+    }
+    const O = E.odds(g);
+    const seen = ui.shown[ui.shown.length - 1];
+    const goesOn = after.some((e) => e.kind === 'night' && e.last);
+    if (!goesOn && O.canTry && seen) {
+      const was = seen.known || pct(seen.worst) === pct(seen.best) ? pct(seen.expected) : `${pct(seen.worst)} to ${pct(seen.best)}`;
+      const now = O.known || pct(O.worst) === pct(O.best) ? pct(O.tonight) : `${pct(O.worst)} to ${pct(O.best)}`;
+      gained.push(`The chance that a night finishes it was ${was} tonight. As things stand it is <b>${now}</b>.`);
+    }
+    const next = goesOn
+      ? `Pressure is ${R.pressureMax}. The crew will not wait for you.`
+      : 'The night is over, and so is the turn.';
+    // The turn ended with the night. What the end of the turn did belongs here too.
+    const rest = cut >= 0 && after[cut].kind === 'discard' ? after.slice(cut + 1) : [];
+    const stop = rest.findIndex((e) => e.kind === 'turn' || e.kind === 'night' || e.kind === 'result');
+    const eot = (stop < 0 ? rest : rest.slice(0, stop)).filter((e) => e.kind === 'pressure' || e.kind === 'heat' || e.kind === 'lose' || e.kind === 'band' || e.kind === 'bolt').map((e) => story(e.text));
+    const then = eot.length ? `<div class="then"><h4>Then the turn ended</h4><ul>${eot.map((x) => `<li>${x}</li>`).join('')}</ul></div>` : '';
+    return `<div class="scene"><p class="bigline">You call it off.</p>
+      <div class="split"><div class="gain"><h4>What you gained</h4><ul>${gained.map((x) => `<li>${x}</li>`).join('') || '<li>Nothing this time.</li>'}</ul></div>
+      <div class="cost"><h4>What it cost</h4><ul>${cost.map((x) => `<li>${x}</li>`).join('') || '<li>Nothing.</li>'}</ul></div></div>${then}
+      <p class="muted" style="text-align:center">${next}</p>
+      <div class="scene-go">${button(goesOn ? 'The last night' : 'Back to the table', { action: 'stage-next' }, { primary: true, focus: true })}</div></div>`;
+  }
+
+  function stageHtml() {
+    const st = ui.stage;
+    const sc = st.scene;
+    const title = st.last ? 'The last night' : `Night ${roman(st.n)}`;
+    const each = E.rehearsalBonus(g);
+    const sub = st.last ? `Pressure ${g.pressure}. The crew goes without you.`
+      : `Pressure ${g.pressure}. ${g.rehearsals ? `${count(g.rehearsals, 'rehearsal')}${each ? `: +${g.rehearsals * each} to every roll` : ''}.` : 'No rehearsals yet.'}`;
+    let body;
+    if (sc.kind === 'intro') {
+      body = `<div class="scene"><p class="bigline">${story(sc.text)}</p><p class="muted" style="text-align:center">Each slot that is not secured is rolled in order. An empty slot cracks. Nobody can step in, and nobody can call it off.</p>
+        <div class="scene-go">${button('Watch', { action: 'stage-next' }, { primary: true, focus: true })}</div></div>`;
+    } else if (sc.kind === 'slot') body = slotScene(sc);
+    else if (sc.kind === 'heat') body = `<div class="scene"><div class="scene-top"><h3>Take the heat?</h3></div>${heatHtml('night')}</div>`;
+    else if (sc.kind === 'off') body = offScene();
+    else {
+      body = `<div class="scene"><p class="bigline bad-text">${story(sc.text || 'Nobody is where they should be.')}</p><p class="muted" style="text-align:center">${g.result ? story(g.result.text) : ''}</p>
+        <div class="scene-go">${button('See how it ends', { action: 'stage-next' }, { primary: true, focus: true })}</div></div>`;
+    }
+    return `<div class="stage" role="dialog" aria-modal="true" aria-labelledby="stage-t" data-scroll="stage-${sc.key}"><div class="stage-in">
+      <header class="stage-head"><h2 id="stage-t" tabindex="-1">${title}</h2><p class="stage-sub">${esc(sub)}</p>${stationsHtml()}</header>${body}</div></div>`;
+  }
+
+  // ------------------------------------------------------------ doing things
+
+  // Make one move in the real game. Returns the new log entries, or null if the engine said no.
+  function play(move) {
+    const n0 = g.log.length;
+    const turn0 = g.turn;
+    const p0 = g.pressure;
+    if (move.type === 'tonight') { const O = E.odds(g); ui.shown[g.nights] = { known: O.known, expected: O.expected, best: O.best, worst: O.worst }; }
+    try { E.apply(g, move); } catch (e) { ui.note = e.message; return null; }
+    const fresh = g.log.slice(n0);
+    ui.anim = { tucks: fresh.filter((e) => e.kind === 'tuck').map((e) => `${e.who}:${e.card}`), from: p0 };
+    if (g.turn !== turn0 || g.phase === 'over') {
+      const now = Date.now();
+      ui.turnTimes.push(Math.round((now - ui.turnStart) / 1000));
+      ui.turnStart = now;
+    }
+    if (move.type === 'reveal' || g.turn !== turn0) ui.sel = null;
+    else if (ui.sel) {
+      const still = g.phase === 'play' ? g.hand.includes(ui.sel) : (g.phase === 'spend' && g.play.includes(ui.sel) && g.t.revealed.includes(ui.sel));
+      if (!still) ui.sel = null;
+    }
+    ui.pick = null;
+    ui.confirm = null;
+    if (!ui.stage) {
+      const night = fresh.find((e) => e.kind === 'night');
+      if (night) openStage(night.i);
+    }
+    save();
+    return fresh;
+  }
+
+  function effectiveTheme() {
+    const set = document.documentElement.getAttribute('data-theme');
+    if (set === 'light' || set === 'dark') return set;
+    try { return window.matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light'; } catch (e) { return 'light'; }
+  }
+
+  function copyLog() {
+    const ta = document.getElementById('logentry');
+    const note = document.getElementById('copy-note');
+    const text = ta ? ta.value : '';
+    const done = () => { if (note) note.textContent = 'Copied.'; };
+    const fallback = () => { if (ta) { ta.focus(); ta.select(); } if (note) note.textContent = 'The entry is selected. Copy it from here.'; };
+    try {
+      if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(text).then(done, fallback);
+      else fallback();
+    } catch (e) { fallback(); }
+  }
+
+  function openNew() {
+    ui.ng = { seed: '', opts: Object.assign(E.defaultOpts(), g.opts) };
+    ui.dialog = 'new';
+  }
+
+  // Every click re-draws the table, so the second click of a double-click
+  // would land on whatever control moved under the pointer. Ignore it.
+  let lockUntil = 0;
+
+  function onClick(ev) {
+    const el = ev.target.closest('[data-action]');
+    if (!el) return;
+    const a = el.dataset.action;
+    if (a === 'copy') { copyLog(); return; }
+    if (a === 'why') { ui.note = el.dataset.why; render(); return; }
+    const now = performance.now();
+    if (ev.detail > 1 || now < lockUntil) return;
+    lockUntil = now + 300;
+    ui.note = null;
+    switch (a) {
+      case 'pick': ui.sel = ui.sel === el.dataset.card ? null : el.dataset.card; ui.pick = null; break;
+      case 'move': play(JSON.parse(el.dataset.move)); break;
+      case 'night': stageMove(JSON.parse(el.dataset.move)); break;
+      case 'stage-next': stageNext(); break;
+      case 'confirm': ui.confirm = JSON.parse(el.dataset.c); ui.pick = null; break;
+      case 'choose': ui.pick = JSON.parse(el.dataset.p); ui.confirm = null; break;
+      case 'cancel': ui.confirm = null; ui.pick = null; break;
+      case 'open-new': openNew(); break;
+      case 'open-rules': ui.dialog = 'rules'; break;
+      case 'open-end': ui.dialog = 'end'; break;
+      case 'close': ui.dialog = null; break;
+      case 'more-log': ui.logAll = !ui.logAll; break;
+      case 'reset-opts': ui.ng.opts = E.defaultOpts(); break;
+      case 'start': { const ng = ui.ng; if (!startGame(ng.seed.trim() || undefined, ng.opts)) break; window.scrollTo(0, 0); break; }
+      case 'replay-form': { const ng = ui.ng; if (!startGame(g.seed, ng.opts)) break; window.scrollTo(0, 0); break; }
+      case 'replay': startGame(g.seed, g.opts); window.scrollTo(0, 0); break;
+      case 'again': startGame(undefined, g.opts); window.scrollTo(0, 0); break;
+      case 'theme': {
+        const next = effectiveTheme() === 'dark' ? 'light' : 'dark';
+        document.documentElement.setAttribute('data-theme', next);
+        ui.theme = next;
+        save();
+        break;
+      }
+      default: break;
+    }
+    render();
+  }
+
+  // ------------------------------------------------------------ drawing
+
+  function sig(el) {
+    if (!el || !el.dataset) return null;
+    if (el.id) return `#${el.id}`;
+    if (!el.dataset.action) return null;
+    return JSON.stringify(Object.keys(el.dataset).filter((k) => k !== 'autofocus').sort().map((k) => [k, el.dataset[k]]));
+  }
+
+  function overlayHtml() {
+    let h = '';
+    if (ui.stage) h = stageHtml();
+    else if (g.await && g.await.type === 'heat') h = shell('heat', 'Take the heat?', heatHtml('move'), {});
+    else if (ui.dialog === 'end' && g.phase === 'over') h = endHtml();
+    else if (ui.dialog === 'new') h = newHtml();
+    else if (ui.dialog === 'rules') h = rulesHtml();
+    if (ui.note) h += `<div class="toast" role="status">${esc(ui.note)}</div>`;
+    return h;
+  }
+
+  function render() {
+    if ((g.phase === 'night' || (g.await && g.await.type === 'crack')) && !ui.stage) rebuildStage();
+    M = E.moves(g);
+    LEGAL = new Set(M.map(mkey));
+    const was = sig(document.activeElement);
+    const wasOver = $over.contains(document.activeElement);
+    const scrolls = {};
+    document.querySelectorAll('[data-scroll]').forEach((el) => { scrolls[el.dataset.scroll] = el.scrollTop; });
+    $app.innerHTML = pageHtml();
+    $over.innerHTML = overlayHtml();
+    const dlg = $over.querySelector('[role="dialog"]');
+    $app.inert = !!dlg;
+    document.documentElement.classList.toggle('locked', !!dlg);
+    document.querySelectorAll('[data-scroll]').forEach((el) => { if (scrolls[el.dataset.scroll] != null) el.scrollTop = scrolls[el.dataset.scroll]; });
+
+    // Keep the keyboard where it was: on the same control, or inside the open dialog.
+    const scope = dlg ? $over : $app;
+    let target = null;
+    if (was && (!dlg || wasOver)) {
+      target = was.charAt(0) === '#' ? document.getElementById(was.slice(1)) : Array.from(scope.querySelectorAll('[data-action]')).find((el) => sig(el) === was) || null;
+      if (target && !scope.contains(target)) target = null;
+    }
+    if (dlg && !target) target = dlg.querySelector('[data-autofocus]') || dlg.querySelector('h2[tabindex], [tabindex="-1"]') || dlg.querySelector('button');
+    if (target && target !== document.activeElement) {
+      try { target.focus({ preventScroll: !dlg }); } catch (e) { /* nothing to focus */ }
+    }
+
+    const sc = ui.stage ? ui.stage.scene : null;
+    if (sc) {
+      if (sc.kind === 'slot' && !sc.rolling && (sc.state === 'held' || sc.state === 'won')) sc.fresh2 = true;
+      sc.fresh = false;
+      if (sc.kind === 'slot' && sc.rolls.length && !sc.rolling && sc.settled !== sc.rolls.length) {
+        // The die has settled. Bring the outcome, and any choice under it, into view.
+        sc.settled = sc.rolls.length;
+        const stage = $over.querySelector('.stage');
+        const box = stage && stage.querySelector('.rollbox');
+        const scene = stage && stage.querySelector('.scene');
+        if (box && scene && scene.getBoundingClientRect().bottom > window.innerHeight - 8) {
+          const top = Math.max(0, stage.scrollTop + box.getBoundingClientRect().top - 14);
+          try { stage.scrollTo({ top, behavior: calm() ? 'auto' : 'smooth' }); } catch (e) { stage.scrollTop = top; }
+        }
+      }
+      clearInterval(faceTimer);
+      if (sc.kind === 'slot' && sc.rolling) {
+        // While the die tumbles, its face flickers. The roll itself is already made.
+        const die = document.getElementById('die');
+        faceTimer = setInterval(() => {
+          if (!die || !die.isConnected) { clearInterval(faceTimer); return; }
+          die.innerHTML = dieFace(1 + Math.floor(Math.random() * R.dieSides));
+        }, 90);
+      }
+    }
+    ui.anim = null;
+  }
+
+  // ------------------------------------------------------------ boot
 
   document.addEventListener('click', onClick);
   document.addEventListener('keydown', (ev) => {
-    if (ev.key === 'Escape' && ui && ui.modal && !g.pending && !(ui.modal.type === 'strike' && ui.modal.stage === 'result') && !g.forcedStrike) {
-      ui.modal = null; render();
+    if (!ui) return;
+    if (ev.key === 'Escape' && !ui.stage && ui.dialog && !(g.await && g.await.type === 'heat')) { ui.dialog = null; render(); return; }
+    if (ev.key === 'Enter' && ev.target && ev.target.id === 'ng-seed') {
+      ev.preventDefault();
+      if (startGame(ui.ng.seed.trim() || undefined, ui.ng.opts)) window.scrollTo(0, 0);
+      render();
+      return;
+    }
+    if (ev.key === 'Tab') {
+      const dlg = $over.querySelector('[role="dialog"]');
+      if (!dlg) return;
+      const items = Array.from(dlg.querySelectorAll('button, input, textarea, summary, [href]')).filter((el) => !el.disabled && el.offsetParent !== null);
+      if (!items.length) return;
+      const first = items[0];
+      const last = items[items.length - 1];
+      if (ev.shiftKey && (document.activeElement === first || !dlg.contains(document.activeElement))) { ev.preventDefault(); last.focus(); }
+      else if (!ev.shiftKey && (document.activeElement === last || !dlg.contains(document.activeElement))) { ev.preventDefault(); first.focus(); }
     }
   });
+  document.addEventListener('input', (ev) => {
+    if (ui && ui.ng && ev.target && ev.target.id === 'ng-seed') ui.ng.seed = ev.target.value;
+  });
+  document.addEventListener('change', (ev) => {
+    const t = ev.target;
+    if (!ui || !ui.ng || !t || !t.dataset || !t.dataset.opt) return;
+    ui.ng.opts[t.dataset.opt] = t.value;
+    const op = E.OPTIONS.find((x) => x.key === t.dataset.opt);
+    const box = document.querySelector(`[data-optbox="${t.dataset.opt}"]`);
+    if (box && op) box.classList.toggle('changed', t.value !== op.values[0].id);
+    const n = E.OPTIONS.filter((x) => ui.ng.opts[x.key] !== x.values[0].id).length;
+    const c = document.getElementById('ng-count');
+    if (c) c.textContent = n ? `· ${n} changed` : '· all as written';
+  });
+  document.addEventListener('toggle', (ev) => {
+    const t = ev.target;
+    if (ui && t && t.dataset && t.dataset.keep) ui.open[t.dataset.keep] = t.open;
+  }, true);
 
   function boot(data) {
-    const saved = (data && data.g) ? data : load();
-    if (saved && saved.g && saved.g.version === E.RULES_VERSION) {
-      g = saved.g;
-      ui = freshUi(null);
-      if (saved.ui) { ui.turnTimes = saved.ui.turnTimes || []; ui.gameNo = saved.ui.gameNo || 1; }
-      if (g.phase === 'gameover') ui.modal = null;
-      render();
-    } else {
+    const saved = data && data.g ? data : load();
+    let ok = false;
+    if (saved && usable(saved.g)) {
+      try {
+        g = saved.g;
+        ui = freshUi(null);
+        const k = saved.keep || {};
+        if (Array.isArray(k.turnTimes)) ui.turnTimes = k.turnTimes;
+        if (Array.isArray(k.shown)) ui.shown = k.shown;
+        if (k.gameNo) ui.gameNo = k.gameNo;
+        if (k.startedAt) ui.startedAt = k.startedAt;
+        if (k.theme === 'light' || k.theme === 'dark') { ui.theme = k.theme; document.documentElement.setAttribute('data-theme', k.theme); }
+        if (g.phase === 'over') ui.dialog = 'end';
+        render();
+        ok = true;
+      } catch (e) { ok = false; }
+    }
+    if (!ok) {
+      const theme = saved && saved.keep && (saved.keep.theme === 'light' || saved.keep.theme === 'dark') ? saved.keep.theme : null;
+      g = null;
       ui = null;
-      startGame({});
+      startGame(undefined, {});
+      if (theme) { ui.theme = theme; document.documentElement.setAttribute('data-theme', theme); }
+      render();
     }
   }
 
   const hot = window.claude && window.claude.hot;
   if (hot && hot.snapshot) {
-    try { hot.snapshot(() => ({ g, ui: ui ? { turnTimes: ui.turnTimes, gameNo: ui.gameNo } : null })); } catch (e) { /* not available */ }
+    try { hot.snapshot(() => snapshot()); } catch (e) { /* not available */ }
   }
   if (hot && hot.ready) hot.ready(boot);
   else boot(hot && hot.data ? hot.data : {});

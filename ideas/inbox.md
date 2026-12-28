@@ -93,6 +93,33 @@ decided.
   parts least like the notebook. A smaller test of the heart: six
   handwritten people and one happiness token each.
 
+### The night can fail, and you try again *(Note 17)*
+
+Source: [raw notes, 2026-12-28, second session](raw/2026-12-28-chat-notes-2.md).
+
+- Whatever is held against the people in the slots is a roll against them.
+  It can fail. Failing raises Pressure, but the game goes on.
+- The first chance should be close to failing every time, about 1 in 36,
+  and cause a redo. Each later roll is more likely to win, until it's
+  basically certain before it gets annoying.
+- The end needs to feel desperate, like a struggle. A failure is something
+  you pivot from.
+- **Claude:** built into [prototype v0.4](../docs/prototype/rules.md) as a
+  night you can try again. Slots that hold stay held, and each called-off
+  night is a rehearsal worth +1 to later rolls. The other readings of the
+  note are switches 7 to 10 in
+  [the plan and nerve](../docs/design/11-the-plan-and-nerve.md).
+- **Claude:** "step in" is mine, not yours. At a crack you can take the
+  person's place and roll again, but one more crack that night and you're
+  caught. It's a second way to lose. Cut it if the note meant that the only
+  way to lose is Pressure.
+
+### Options to try, and games to play *(Note 18)*
+
+- You asked for about ten options in a design spec, and for similar games.
+  They're in [the plan and nerve](../docs/design/11-the-plan-and-nerve.md)
+  and [games to play](../docs/research/2026-12-28-games-to-play.md).
+
 ### How we work
 
 - Everything for this game is stored in this repo by default. *(Note 16)*

@@ -102,8 +102,9 @@ bring.
 ## From the research
 
 *From the [comparable-games research](../research/2026-10-12-comparable-games.md) (2026-10-12). Suggestions, not
-decisions. [Prototype v0.3](../prototype/rules.md#the-strike)'s strike
-tries the first three.*
+decisions. Prototype v0.3's strike tried the first three.
+[Prototype v0.4](../prototype/rules.md#the-night) replaces the strike with
+a night you can try again; see [the plan and nerve](11-the-plan-and-nerve.md).*
 
 - **One roll, many ways to tilt it.** Leacock kept a final roll at Mount
   Doom, "requiring a roll in most cases, while also giving the players

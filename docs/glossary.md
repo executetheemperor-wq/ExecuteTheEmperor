@@ -64,27 +64,43 @@ repo rather than words from the notes — rename freely.
 
 ## Paper prototype *(proposed)*
 
-Words used in the [paper prototype](prototype/rules.md) (v0.3). Rename
-freely.
+Words used in the [paper prototype](prototype/rules.md) (v0.4). Rename
+freely. The thinking behind the plan, nerve and the night is in
+[the plan and nerve](design/11-the-plan-and-nerve.md).
 
 | Term | Meaning | Doc |
 |---|---|---|
 | **Action / Resource** | The two halves of every deck card. Each turn you act with one card; the rest give their Resource. | [Rules](prototype/rules.md#reading-a-card) |
-| **Bad card** (✗) | A co-conspirator's baggage. Revealed, it adds Pressure (or costs Money); its Action trades Pressure for power. | [Cards](prototype/cards.md#co-conspirators-8) |
+| **Money / Influence** | The two things cards give you to spend. Unspent, they're lost at the end of the turn. | [Rules](prototype/rules.md#a-turn) |
+| **Bad card** (✗) | A co-conspirator's baggage. Revealed, it adds Pressure (or costs Money); its Action trades Pressure for power. It can be tucked only under its owner. | [Cards](prototype/cards.md#their-cards-16) |
+| **Mark** | The one tag printed on a co-conspirator's card. It's one of its owner's tags. | [Cards](prototype/cards.md#their-cards-16) |
 | **Market** | The row of 3 face-up co-conspirators you can recruit from. | [Rules](prototype/rules.md#a-turn) |
 | **Willing / Ambitious** | The two piles of co-conspirators. Ambitious ones join the market deck once Pressure reaches 5. | [Cards](prototype/cards.md#co-conspirators-8) |
-| **Jumpy** | A co-conspirator who adds 1 Pressure every turn. | [Cards](prototype/cards.md#co-conspirators-8) |
-| **Push** | Once a turn: take 2 Pressure to draw 2 cards. | [Rules](prototype/rules.md#a-turn) |
-| **Lie low** | Discard your hand instead of acting and recruiting; its bad cards cost nothing. | [Rules](prototype/rules.md#a-turn) |
-| **Band** | One of five steps on the Pressure track: Calm, Restless, Uneasy, Reckless, Breaking. Each sets the nerve roll and has one effect that fires the first time you reach it. | [Rules](prototype/rules.md#pressure) |
-| **The Feast** | One of the two ways to lower Pressure: once a game, pay 6 for −3. | [Rules](prototype/rules.md#pressure) |
-| **Silence** | Once a game, remove a co-conspirator and their cards, for +3 Pressure. | [Rules](prototype/rules.md#getting-rid-of-someone) |
-| **Preparation** | Made by some card actions (a bribed guard, poison ready): +1 to the nerve roll each. You can hold 3. | [Rules](prototype/rules.md#the-strike) |
-| **Strike role** | A co-conspirator's job at the strike. **Blade:** +1 to the nerve roll. **Inside:** −1 to the target. **Cover:** takes the fall if you miss. | [Cards](prototype/cards.md#co-conspirators-8) |
-| **Rival** | Each co-conspirator has one. Both in your crew: −1 to the nerve roll. | [Cards](prototype/cards.md#co-conspirators-8) |
-| **Quirk** | The line on an Emperor card that bends one strike rule. | [Cards](prototype/cards.md#the-emperor-3) |
-| **The strike** | The stand-in for the night of the murder: two stats against the Emperor's target, then the nerve roll. | [Rules](prototype/rules.md#the-strike) |
-| **Nerve roll** | The one die roll in the game. Your band sets the number you need; your crew and Preparations tilt it. | [Rules](prototype/rules.md#the-strike) |
+| **Jumpy** | A co-conspirator who adds 1 Pressure every turn they spend in the plan. | [Cards](prototype/cards.md#co-conspirators-8) |
+| **Rival** | Each co-conspirator has one. Both in the plan: −1 to each one's roll on the night. | [Cards](prototype/cards.md#co-conspirators-8) |
+| **The plan** | Three slots, each filled by one of your crew: **Area**, **Access** and **Method**. | [Rules](prototype/rules.md#the-plan) |
+| **Intel** | The card in each slot that says what the Emperor needs there. It starts face down. | [Cards](prototype/cards.md#intel-9) |
+| **Fit** | A person fits a slot if they, or a card tucked under them, shows the tag its Intel needs. A misfit rolls at −2. | [Rules](prototype/rules.md#the-plan) |
+| **Tuck** | Put a card face up under a person. It stays there until they lose it. | [Rules](prototype/rules.md#nerve) |
+| **Nerve** | The cards tucked under a person. It's what they roll against on the night. | [Rules](prototype/rules.md#nerve) |
+| **Commit** | Tuck a card from your hand under someone in the plan, in place of using it. One per person each turn. | [Rules](prototype/rules.md#a-turn) |
+| **Steady someone** | Pay 3 to tuck a card you revealed this turn under someone in the plan. | [Rules](prototype/rules.md#a-turn) |
+| **Ask around** | Pay 3 Influence to turn one Intel card face up. | [Rules](prototype/rules.md#a-turn) |
+| **Take the heat** | A person in the plan loses a card to cancel Pressure they caused. Not with their last card. | [Rules](prototype/rules.md#nerve) |
+| **Bolt** | A person in the plan with no cards left walks out of their slot. It costs Pressure, more in later bands. | [Rules](prototype/rules.md#nerve) |
+| **Lie low** | Discard your hand instead of taking your turn; its bad cards cost nothing. | [Rules](prototype/rules.md#a-turn) |
+| **Band** | One of five steps on the Pressure track: Calm, Restless, Uneasy, Reckless, Breaking. Each sets what a bolt costs and has one effect that fires the first time you reach it. | [Rules](prototype/rules.md#pressure) |
+| **The Feast** | One of the two ways to lower Pressure: once a game, pay 6 for −3. | [Rules](prototype/rules.md#a-turn) |
+| **Silence** | Once a game, remove a co-conspirator and their cards, for +3 Pressure. | [Rules](prototype/rules.md#a-turn) |
+| **The night** | The attempt on the Emperor: one roll for each slot, in order. It can fail and be tried again. | [Rules](prototype/rules.md#the-night) |
+| **Hold / crack** | The two results of a person's roll on the night. They hold on their nerve or less; a 1 always holds. | [Rules](prototype/rules.md#the-night) |
+| **Secured** | A slot whose person has held. It isn't rolled again while they stay in it. | [Rules](prototype/rules.md#the-night) |
+| **Call it off** | End the night at a crack: Pressure goes up, the one who cracked loses a card, and you mark a rehearsal. | [Rules](prototype/rules.md#the-night) |
+| **Rehearsal** | A night that was called off. Each one is +1 to every roll on later nights. | [Rules](prototype/rules.md#the-night) |
+| **Step in** | At a crack, take the person's place and roll again. If that roll or a later one cracks, you're caught. | [Rules](prototype/rules.md#the-night) |
+| **The last night** | At Pressure 20 the crew goes without you. One crack and the plot is foiled. | [Rules](prototype/rules.md#the-last-night) |
+| **Clean hands** | A win in which you never stepped in. | [Rules](prototype/rules.md#the-night) |
+| **House rules** | The switches in the browser build that change one rule at a time. | [The plan and nerve](design/11-the-plan-and-nerve.md#ten-options-to-play-with) |
 
 ## Reputation and meta
 

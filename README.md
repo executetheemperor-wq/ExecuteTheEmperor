@@ -12,12 +12,16 @@ one place every idea for the game lives.
 **Format:** board game first ([decisions](docs/decisions.md)) — a
 deckbuilder where the deck is built by drafting co-conspirators, driven by
 a market-deckbuilder turn (D4, D5).
-**Next:** play the [paper prototype v0.3](docs/prototype/rules.md) — the
-card layer of [Sprint 1](docs/sprint-1.md): solo, 35 cards, about 7 turns,
-with a stand-in ending. It's built on the
-[design philosophy](docs/design-philosophy.md), which came out of the
-[comparable-games research](docs/research/2026-10-12-comparable-games.md).
-The murder stage is parked for now.
+**Next:** play the [paper prototype v0.4](docs/prototype/rules.md), on
+paper or in the [browser build](play/README.md): solo, 41 cards, about 11
+turns. It keeps the turn from v0.3 and tests
+[the plan and nerve](docs/design/11-the-plan-and-nerve.md) from your notes
+of 2026-12-28: three slots filled by your crew, tucked cards as their
+nerve, and a night that can fail and be tried again. That doc also sets
+out ten rules to play around with, and
+[games to play](docs/research/2026-12-28-games-to-play.md) lists what to
+try alongside. v0.4 builds a version of the murder stage, which
+[D1](docs/decisions.md) parks; whether D1 still stands is your call.
 
 ---
 
@@ -53,6 +57,7 @@ and [CA-44](docs/audit/contradictions.md#ca-44--one-assassination-then-restart-v
 | [**The assassination**](docs/design/07-the-assassination.md) | Pick area, method and conspirators; lock doors, plant spies, bribe guards; be there or rely on reports. |
 | [**Politics**](docs/design/08-politics-and-reputation.md) | Build your career, earn honorifics, run propaganda — rivals are climbing too. |
 | [**Between runs**](docs/design/09-between-runs.md) | A failed plot was a story read to a young man; he picks a lesson → permanent upgrade. |
+| [**The plan and nerve**](docs/design/11-the-plan-and-nerve.md) | *Proposed, from the 2026-12-28 notes.* Three slots filled by your crew; the cards tucked under a person are their nerve; the night can fail and be tried again. |
 
 It's being designed [**board game first**](docs/design/10-board-game.md)
 ([D2](docs/decisions.md)) — in that version, pressure tokens build up, and
@@ -68,14 +73,14 @@ once they hit a value you have to plot.
 | [`docs/decisions.md`](docs/decisions.md) | Decisions made so far. |
 | [`docs/sprint-1.md`](docs/sprint-1.md) | Draft plan for the first sprint: the card layer, on paper. |
 | [`docs/prototype/`](docs/prototype/) | The paper prototype: [rules](docs/prototype/rules.md), [cards](docs/prototype/cards.md) and a [playtest log](docs/prototype/playtest-log.md). |
-| [`play/`](play/) | A quick digital build of the paper prototype: open `index.html` in a browser. It writes a playtest-log entry at the end of each game. |
+| [`play/`](play/) | A quick digital build of the paper prototype: open `index.html` in a browser. It writes a playtest-log entry at the end of each game, and has a switch for each of the [ten rules to play around with](docs/design/11-the-plan-and-nerve.md#ten-options-to-play-with). |
 | [`docs/design-review.md`](docs/design-review.md) | Claude's take: what's strong, what's risky. |
 | [`docs/audit.md`](docs/audit.md) | Where the notes contradict each other, what's missing, empty pages — full lists in [`docs/audit/`](docs/audit/). |
 | [`docs/open-questions.md`](docs/open-questions.md) | Decisions still to make — the agenda for the next session. |
 | [`docs/glossary.md`](docs/glossary.md) | Working vocabulary. |
 | [`docs/resources.md`](docs/resources.md) | Godot courses and links. |
 | [`docs/name-and-prior-art.md`](docs/name-and-prior-art.md) | Is the name taken? Which games are closest? |
-| [`docs/research/`](docs/research/) | The [research prompt](docs/research/deep-research-prompt.md) and the [dossier it returned](docs/research/2026-10-12-comparable-games.md): 25 comparable games, their design histories, Roman history and a reading list. Folded into the design docs. |
+| [`docs/research/`](docs/research/) | The [research prompt](docs/research/deep-research-prompt.md) and the [dossier it returned](docs/research/2026-10-12-comparable-games.md): 25 comparable games, their design histories, Roman history and a reading list. Folded into the design docs. Also [games to play](docs/research/2026-12-28-games-to-play.md) alongside v0.4. |
 | [`ideas/raw/`](ideas/raw/) | Original notes, verbatim — the OneNote notebook (PDF + transcript) and chat notes. Never edited. |
 | [`ideas/inbox.md`](ideas/inbox.md) | Drop new ideas here. |
 | [`sources/`](sources/) | Where ideas have been found, and what's still to import. |
